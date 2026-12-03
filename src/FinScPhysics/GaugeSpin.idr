@@ -6,22 +6,7 @@ import FinScSpace
 %default total
 
 --------------------------------------------------------------------------------
--- 1. ROTOR CONJUGATION & PARITY-CONJUGATE WEYL BLOCK
---------------------------------------------------------------------------------
-
-||| Reverses the bivector sign of a `Rotor`: `conjRotor (x, v) = (x, -v)`.
-public export
-conjRotor : Box BoxInt (Fin 4) -> Box BoxInt (Fin 4)
-conjRotor r = mkRotor (rotorScalar r) (negM (rotorBivector r))
-
-||| Parity-conjugate 2x2 Weyl block `adjugate(D)^T` satisfying the exact composition law
-||| `rightChiralMaxel2 (composeRotor redMetric r2 r1) == composeMaxel (rightChiralMaxel2 r2) (rightChiralMaxel2 r1)`.
-public export
-rightChiralMaxel2 : Box BoxInt (Fin 4) -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-rightChiralMaxel2 r = transposeMaxel (rotorToDihedronMaxel2 (conjRotor r))
-
---------------------------------------------------------------------------------
--- 2. SPARSE CLIFFORD / DIRAC MAXEL ALGEBRA OVER (Fin 2, Fin 2)
+-- 1. SPARSE CLIFFORD / DIRAC MAXEL ALGEBRA OVER (Fin 2, Fin 2)
 --------------------------------------------------------------------------------
 
 ||| Real 2x2 basis blocks reusing `FinScSpace.Geometry.Projective` Dihedron generators.
@@ -48,12 +33,12 @@ diracGamma1 = kroneckerMaxel skewEps2 pauliX2
 diracGamma2 = kroneckerMaxel skewEps2 pauliZ2
 diracGamma5 = kroneckerMaxel pauliZ2  pauliI2
 
-||| Block-diagonal 4x4 chiral bispinor double-cover action of a `Rotor`.
+||| Block-diagonal 4x4 chiral bispinor double-cover action of a `2x2` Dihedron `Maxel`.
 public export
-chiralRotorMaxel : Box BoxInt (Fin 4) -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
-chiralRotorMaxel r =
-  kroneckerMaxel projL2 (rotorToDihedronMaxel2 r) <+>
-  kroneckerMaxel projR2 (rightChiralMaxel2 r)
+chiralRotorMaxel : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
+chiralRotorMaxel d =
+  kroneckerMaxel projL2 d <+>
+  kroneckerMaxel projR2 (transposeMaxel (adjugateMaxel2 d))
 
 ||| Euclidean probability quadrance `psi <.> psi` of a 4-component bispinor.
 public export
@@ -100,24 +85,24 @@ public export
       (anticommuteMaxel g0 g1 == emptyMaxel)) = True
 prfCliffordDiracAlgebra = Refl
 
-||| `QTT 0` proof that `chiralRotorMaxel` scales `diracScalarPairing` by `rotorNorm redMetric r`.
+||| `QTT 0` proof that `chiralRotorMaxel` scales `diracScalarPairing` by `detMaxel2 d`.
 public export
 0 prfChiralSpinorLorentzInvariant :
-  (let r1  = boostRotorAxis1 3 1
-       m1  = FinScPhysics.GaugeSpin.chiralRotorMaxel r1
+  (let d1  = dihedron2 3 0 0 (-1)
+       m1  = FinScPhysics.GaugeSpin.chiralRotorMaxel d1
        psi = fromListBox [((FZ, FZ), 2), ((FZ, FS FZ), -1), ((FS FZ, FZ), 3), ((FS FZ, FS FZ), 1)]
        psi' = actMaxelR m1 psi
    in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
-      rotorNorm redMetric r1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
+      detMaxel2 d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
 prfChiralSpinorLorentzInvariant = Refl
 
-||| `QTT 0` proof of Aharonov-Bohm pi-flux on `wilsonLoopMaxel` and single-vertex
-||| pure `Maxel` gauge conjugation (`gaugeTransformMaxel transposeMaxel`) preserving `wilsonSignedTraceMaxelProp`.
+||| `QTT 0` proof of Aharonov-Bohm pi-flux on `composePathMaxel` and single-vertex
+||| pure `Maxel` gauge conjugation preserving `wilsonSignedTraceMaxelProp`.
 public export
 0 prfNonAbelianWilsonLoopInvariance :
   (let linkAt : Fin 2 -> Fin 2 -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
        linkAt _ _ = FinScPhysics.GaugeSpin.quatMaxel 0 1 0 0
-       wOrig  = wilsonLoopMaxel linkAt FZ [FS FZ]
+       wOrig  = composePathMaxel linkAt FZ [FS FZ] FZ
        g0     = FinScPhysics.GaugeSpin.quatMaxel 1 2 3 (-1)
        wConj  = composeMaxel g0 (composeMaxel wOrig (transposeMaxel g0))
        trOrig = wilsonSignedTraceMaxelProp 4 transposeMaxel wOrig
