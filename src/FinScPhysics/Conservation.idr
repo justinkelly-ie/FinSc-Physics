@@ -84,11 +84,6 @@ public export
 maxEnergyLevel : Box BoxInt Nat -> Nat
 maxEnergyLevel = fromMaybe 0 . maxKeyBox
 
-||| Homogenized Boltzmann term `w_e * num^e * den^(eMax - e)` avoiding `exp()` and `Double`.
-public export
-boltzmannTerm : Nat -> (num, den : BoxInt) -> Nat -> BoxInt -> BoxInt
-boltzmannTerm eMax num den e w = w * powNatNum num e * powNatNum den (minus eMax e)
-
 ||| Converts a finite energy spectrum `Box BoxInt Nat` into a univariate `PureMultiset` polynomial.
 public export
 specToPureMultiset : Box BoxInt Nat -> PureMultiset
@@ -107,15 +102,16 @@ gibbsLevelShare : Box BoxInt Nat -> Proportion -> Nat -> Proportion
 gibbsLevelShare spec q e =
   let eMax = maxEnergyLevel spec
       w    = lookupBox e spec
-  in safeAffineProp (boltzmannTerm eMax q.propNum q.propDen e w) (partitionHomog spec q)
+  in safeAffineProp (w * powNatNum q.propNum e * powNatNum q.propDen (minus eMax e)) (partitionHomog spec q)
 
-||| Exact rational mean energy `<E>(q)` over finite spectrum `spec` at fugacity `q = (num : den)`.
+||| Exact rational mean energy `<E>(q)` over finite spectrum `spec` at fugacity `q = (num : den)`
+||| via algebraic differentiation `x * dZ/dx` (`derivePolyHMSet`).
 public export
 meanEnergyProp : Box BoxInt Nat -> Proportion -> Proportion
 meanEnergyProp spec q =
-  let eMax = maxEnergyLevel spec
-      numE = foldBox (\e, w, acc => acc + cast e * boltzmannTerm eMax q.propNum q.propDen e w) 0 spec
-  in safeAffineProp numE (partitionHomog spec q)
+  let eMax    = maxEnergyLevel spec
+      numPoly = polyX * derivePolyHMSet (specToPureMultiset spec)
+  in safeAffineProp (evalHomogPolyHMSet eMax numPoly q.propNum q.propDen) (partitionHomog spec q)
 
 ||| Passive `ExternalLens` evaluating `evalHomogPolyHMSet deg m num den` without mutating `m`.
 public export
