@@ -12,7 +12,7 @@ import FinScSpace
 ||| Reverses the bivector sign of a `Rotor`: `conjRotor (x, v) = (x, -v)`.
 public export
 conjRotor : Rotor -> Rotor
-conjRotor r = MkRotor r.rotorScalar (negM r.rotorBivector)
+conjRotor r = mkRotor (rotorScalar r) (negM (rotorBivector r))
 
 ||| Parity-conjugate 2x2 Weyl block `adjugate(D)^T` satisfying the exact composition law
 ||| `rightChiralMaxel2 (composeRotor redMetric r2 r1) == composeMaxel (rightChiralMaxel2 r2) (rightChiralMaxel2 r1)`.
@@ -24,13 +24,13 @@ rightChiralMaxel2 r = transposeMaxel (rotorToDihedronMaxel2 (conjRotor r))
 -- 2. SPARSE CLIFFORD / DIRAC MAXEL ALGEBRA OVER (Fin 2, Fin 2)
 --------------------------------------------------------------------------------
 
-||| Real 2x2 basis blocks derived directly from `FinScSpace.Geometry.Affine` metrics.
+||| Real 2x2 basis blocks reusing `FinScSpace.Geometry.Projective` Dihedron generators.
 public export
 pauliI2, pauliX2, pauliZ2, skewEps2 : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-pauliI2  = toGeneralMaxel (blueMetric {n = 2})
-pauliX2  = toGeneralMaxel greenMetric2
-pauliZ2  = toGeneralMaxel (redMetric {n = 2})
-skewEps2 = toGeneralMaxel (singletonMaxelEdge {a = Fin 2, b = Fin 2, form = AntisymForm} FZ (FS FZ) 1)
+pauliI2  = unitMatI2
+pauliX2  = unitMatR
+pauliZ2  = unitMatS
+skewEps2 = negM unitMatJ
 
 ||| Left/Right chiral projectors `(I +/- Z)/2` on the outer block index `Fin 2`.
 public export
@@ -100,7 +100,9 @@ wilsonLoopRotor g linkAt base vs = pathHolonomyRotor g linkAt base vs base
 ||| Scale-free projective signed trace invariant `sgn(x) * x^2 / N_g(W)` of a Wilson-loop `Rotor`.
 public export
 wilsonSignedTraceProp : Maxel BoxInt (Fin 3) (Fin 3) SymForm -> Rotor -> Proportion
-wilsonSignedTraceProp g w = MkProportion (w.rotorScalar * abs w.rotorScalar) (rotorNorm g w)
+wilsonSignedTraceProp g w =
+  let s = rotorScalar w
+  in MkProportion (s * abs s) (rotorNorm g w)
 
 --------------------------------------------------------------------------------
 -- 4. COMPILE-TIME `QTT 0` PROOFS
@@ -126,10 +128,7 @@ public export
 0 prfChiralSpinorLorentzInvariant :
   (let r1  = boostRotorAxis1 3 1
        m1  = FinScPhysics.GaugeSpin.chiralRotorMaxel r1
-       psi = setBox (FZ, FZ) 2 $
-             setBox (FZ, FS FZ) (-1) $
-             setBox (FS FZ, FZ) 3 $
-             singletonBox (the (Fin 2, Fin 2) (FS FZ, FS FZ)) 1
+       psi = fromListBox [((FZ, FZ), 2), ((FZ, FS FZ), -1), ((FS FZ, FZ), 3), ((FS FZ, FS FZ), 1)]
        psi' = actMaxelR m1 psi
    in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
       rotorNorm redMetric r1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
@@ -144,7 +143,7 @@ public export
        linkAt : Fin 2 -> Fin 2 -> Rotor
        linkAt _ _ = rot90
        wOrig  = FinScPhysics.GaugeSpin.wilsonLoopRotor blueMetric linkAt FZ [FS FZ]
-       g0     = MkRotor 1 (vec3Box 2 3 (-1))
+       g0     = mkRotor 1 (vec3Box 2 3 (-1))
        wConj  = composeRotor blueMetric g0 (composeRotor blueMetric wOrig (FinScPhysics.GaugeSpin.conjRotor g0))
        trOrig = FinScPhysics.GaugeSpin.wilsonSignedTraceProp blueMetric wOrig
        trConj = FinScPhysics.GaugeSpin.wilsonSignedTraceProp blueMetric wConj

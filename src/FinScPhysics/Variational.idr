@@ -82,10 +82,12 @@ symplecticVerletSteps steps gradV = powWith id (.) (symplecticVerletStep gradV) 
 public export
 symplecticTransferMaxel2 : (dt, kSpring : BoxInt) -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
 symplecticTransferMaxel2 dt kSpring =
-  setMaxelEdge FZ FZ 1 $
-  setMaxelEdge FZ (FS FZ) dt $
-  setMaxelEdge (FS FZ) FZ (negate (kSpring * dt)) $
-  singletonMaxelEdge (FS FZ) (FS FZ) (1 - kSpring * dt * dt)
+  fromListMaxel
+    [ (FZ, FZ, 1)
+    , (FZ, FS FZ, dt)
+    , (FS FZ, FZ, negate (kSpring * dt))
+    , (FS FZ, FS FZ, 1 - kSpring * dt * dt)
+    ]
 
 ||| Evolves `[q0, p0]` in `O(log steps)` via repeated squaring of `symplecticTransferMaxel2`.
 public export

@@ -89,12 +89,17 @@ public export
 boltzmannTerm : Nat -> (num, den : BoxInt) -> Nat -> BoxInt -> BoxInt
 boltzmannTerm eMax num den e w = w * powNatNum num e * powNatNum den (minus eMax e)
 
+||| Converts a finite energy spectrum `Box BoxInt Nat` into a univariate `PureMultiset` polynomial.
+public export
+specToPureMultiset : Box BoxInt Nat -> PureMultiset
+specToPureMultiset spec =
+  MkHMSet (foldBox (\e, w, acc => addAtKeyBox (scalarKeyHMSet (cast e)) w acc) BoxLeaf spec)
+
 ||| Homogenized finite partition polynomial `Z(num, den) = sum_e w_e * num^e * den^(eMax - e)`.
 public export
 partitionHomog : Box BoxInt Nat -> Proportion -> BoxInt
 partitionHomog spec q =
-  let eMax = maxEnergyLevel spec
-  in foldBox (\e, w, acc => acc + boltzmannTerm eMax q.propNum q.propDen e w) 0 spec
+  evalHomogPolyHMSet (maxEnergyLevel spec) (specToPureMultiset spec) q.propNum q.propDen
 
 ||| Exact rational Gibbs occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
 public export
@@ -143,16 +148,20 @@ public export
   (let dom : Box BoxInt (Fin 4)
        dom = tabulateFinBox (\_ => 1)
        m1 : Maxel BoxInt (Fin 4) (Fin 4) GeneralForm
-       m1 = setMaxelEdge FZ FZ 1 $ setMaxelEdge FZ (FS FZ) 2 $ setMaxelEdge FZ (FS (FS (FS FZ))) 1 $
-            setMaxelEdge (FS FZ) FZ 2 $ setMaxelEdge (FS FZ) (FS (FS FZ)) 1 $ setMaxelEdge (FS FZ) (FS (FS (FS FZ))) 1 $
-            setMaxelEdge (FS (FS FZ)) (FS FZ) 1 $ setMaxelEdge (FS (FS FZ)) (FS (FS FZ)) 2 $ setMaxelEdge (FS (FS FZ)) (FS (FS (FS FZ))) 1 $
-            setMaxelEdge (FS (FS (FS FZ))) FZ 1 $ setMaxelEdge (FS (FS (FS FZ))) (FS FZ) 1 $
-            setMaxelEdge (FS (FS (FS FZ))) (FS (FS FZ)) 1 $ singletonMaxelEdge (FS (FS (FS FZ))) (FS (FS (FS FZ))) 1
+       m1 = fromListMaxel
+              [ (FZ, FZ, 1), (FZ, FS FZ, 2), (FZ, FS (FS (FS FZ)), 1)
+              , (FS FZ, FZ, 2), (FS FZ, FS (FS FZ), 1), (FS FZ, FS (FS (FS FZ)), 1)
+              , (FS (FS FZ), FS FZ, 1), (FS (FS FZ), FS (FS FZ), 2), (FS (FS FZ), FS (FS (FS FZ)), 1)
+              , (FS (FS (FS FZ)), FZ, 1), (FS (FS (FS FZ)), FS FZ, 1)
+              , (FS (FS (FS FZ)), FS (FS FZ), 1), (FS (FS (FS FZ)), FS (FS (FS FZ)), 1)
+              ]
        m2 : Maxel BoxInt (Fin 4) (Fin 4) GeneralForm
-       m2 = setMaxelEdge FZ FZ 2 $ setMaxelEdge FZ (FS FZ) 1 $
-            setMaxelEdge (FS FZ) (FS FZ) 2 $ setMaxelEdge (FS FZ) (FS (FS FZ)) 1 $
-            setMaxelEdge (FS (FS FZ)) (FS (FS FZ)) 2 $ setMaxelEdge (FS (FS FZ)) (FS (FS (FS FZ))) 1 $
-            setMaxelEdge (FS (FS (FS FZ))) FZ 1 $ singletonMaxelEdge (FS (FS (FS FZ))) (FS (FS (FS FZ))) 2
+       m2 = fromListMaxel
+              [ (FZ, FZ, 2), (FZ, FS FZ, 1)
+              , (FS FZ, FS FZ, 2), (FS FZ, FS (FS FZ), 1)
+              , (FS (FS FZ), FS (FS FZ), 2), (FS (FS FZ), FS (FS (FS FZ)), 1)
+              , (FS (FS (FS FZ)), FZ, 1), (FS (FS (FS FZ)), FS (FS (FS FZ)), 2)
+              ]
        m12 = composeMaxel m2 m1
        vIn = tabulateFinBox (\i => the BoxInt (cast (finToNat i + 1)))
    in FinScPhysics.Conservation.isMagicMaxelOn dom 4 m1 &&
@@ -166,7 +175,7 @@ prfMagicMaxelScaleComposition = Refl
 public export
 0 prfGibbsLimitsAndNormalization :
   (let spec : Box BoxInt Nat
-       spec = setBox (the Nat 0) 2 $ setBox (the Nat 1) 1 $ singletonBox (the Nat 2) 3
+       spec = fromListBox [(0, 2), (1, 1), (2, 3)]
        q0   = MkProportion 0 1
        qInf = MkProportion 1 1
        qFin = MkProportion 1 2
