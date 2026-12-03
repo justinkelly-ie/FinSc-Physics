@@ -18,7 +18,7 @@ discreteAccel qPrev qCurr qNext =
 ||| Canonical discrete momentum `p = g * (q_1 - q_0)` under symmetric metric `g`.
 public export
 canonicalMomentum : Ord k => Maxel BoxInt k k SymForm -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
-canonicalMomentum g q0 q1 = actMaxelR (toGeneralMaxel g) (subM q1 q0)
+canonicalMomentum g q0 q1 = actMaxelR g (subM q1 q0)
 
 ||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)`.
 public export
@@ -41,7 +41,7 @@ eulerLagrangeResidual :
   (qPrev, qCurr, qNext : Box BoxInt k) ->
   Box BoxInt k
 eulerLagrangeResidual g gradV qPrev qCurr qNext =
-  actMaxelR (toGeneralMaxel g) (discreteAccel qPrev qCurr qNext) <+> gradV qCurr
+  actMaxelR g (discreteAccel qPrev qCurr qNext) <+> gradV qCurr
 
 ||| Freezes an ongoing action `TimeStream` under a `GohBound` into a static `SolidifiedStream`.
 public export
