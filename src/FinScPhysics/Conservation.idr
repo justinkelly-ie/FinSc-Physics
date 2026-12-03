@@ -42,7 +42,7 @@ networkDissipation g v = v <.> nodalCurrents g v
 ||| Sterling predicate certifying a non-negative doubly-stochastic ("Magic") kernel `m`
 ||| with uniform row and column sums equal to `sigma > 0` across domain `dom`.
 public export
-isMagicMaxelOn : Ord k => Box BoxInt k -> BoxInt -> Maxel BoxInt k k GeneralForm -> Bool
+isMagicMaxelOn : {0 d : Type} -> MultisetWeight d => Ord k => Box d k -> BoxInt -> Maxel BoxInt k k GeneralForm -> Bool
 isMagicMaxelOn dom sigma m =
   sigma > 0 &&
   allMaxel (\_, w => w >= 0) m &&
@@ -53,64 +53,64 @@ isMagicMaxelOn dom sigma m =
 -- 3. ENSEMBLE COHERENCE DEFICIT & EXP-FREE GIBBS PARTITION PROPORTIONS
 --------------------------------------------------------------------------------
 
-||| Sums `(Q_Blue, Q_Red, Q_Green)` across any `Foldable` ensemble of 2D vectors `Box BoxInt (Fin 2)`.
+||| Accumulates the half-stored symmetric ensemble Gram `Maxel` `sum_{v in vs} (v >< v)` over any `Ord k`.
+public export
+ensembleGramMaxel : Foldable t => Ord k => t (Box BoxInt k) -> Maxel BoxInt k k SymForm
+ensembleGramMaxel = foldl (\acc, v => acc <+> toSymMaxel (MkMaxel (v >< v))) emptyMaxel
+
+||| Sums `(Q_Blue, Q_Red, Q_Green)` across any `Foldable` ensemble of 2D vectors via `ensembleGramMaxel` and `<.>`.
 public export
 ensembleChromoTriad : Foldable t => t (Box BoxInt (Fin 2)) -> (BoxInt, BoxInt, BoxInt)
-ensembleChromoTriad =
-  foldl (\(bAcc, rAcc, gAcc), v =>
-           ( bAcc + metricQuadrance (blueMetric {n = 2}) v
-           , rAcc + metricQuadrance (redMetric {n = 2}) v
-           , gAcc + metricQuadrance greenMetric2 v
-           ))
-        (0, 0, 0)
+ensembleChromoTriad vs =
+  let g = ensembleGramMaxel vs
+  in (g <.> blueMetric {n = 2}, g <.> redMetric {n = 2}, g <.> greenMetric2)
 
 ||| Minkowski / Cauchy-Schwarz ensemble coherence deficit:
-||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) >= 0` (`0` iff all vectors share the same spread).
+||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) = 4 * det(sum v >< v) >= 0`.
 public export
 ensembleCoherenceDeficit : Foldable t => t (Box BoxInt (Fin 2)) -> BoxInt
-ensembleCoherenceDeficit vs =
-  let (bTot, rTot, gTot) = ensembleChromoTriad vs
-  in sq bTot - (sq rTot + sq gTot)
+ensembleCoherenceDeficit = (4 *) . detMaxel2 . ensembleGramMaxel
 
 ||| Exact rational coherence share `((sum Q_Red)^2 + (sum Q_Green)^2) / (sum Q_Blue)^2` in `[0, 1]`.
 public export
 ensembleCoherenceShare : Foldable t => t (Box BoxInt (Fin 2)) -> Proportion
 ensembleCoherenceShare vs =
-  let (bTot, rTot, gTot) = ensembleChromoTriad vs
-  in safeAffineProp (sq rTot + sq gTot) (sq bTot)
+  let g   = ensembleGramMaxel vs
+      b2  = sq (g <.> blueMetric {n = 2})
+      def = 4 * detMaxel2 g
+  in safeAffineProp (b2 - def) b2
 
-||| Maximum active energy level `eMax` in a finite multiplicity spectrum `Box BoxInt Nat`.
+||| Highest degree `eMax` of a univariate `PureMultiset` energy polynomial (`polyLeadTerm`).
 public export
-maxEnergyLevel : Box BoxInt Nat -> Nat
-maxEnergyLevel = fromMaybe 0 . maxKeyBox
-
-||| Converts a finite energy spectrum `Box BoxInt Nat` into a univariate `PureMultiset` polynomial.
-public export
-specToPureMultiset : Box BoxInt Nat -> PureMultiset
-specToPureMultiset = MkHMSet . mapBox (scalarKeyHMSet . cast)
+maxPolyDegree : PureMultiset -> Nat
+maxPolyDegree = maybe 0 fst . polyLeadTerm
 
 ||| Homogenized finite partition polynomial `Z(num, den) = sum_e w_e * num^e * den^(eMax - e)`.
 public export
-partitionHomog : Box BoxInt Nat -> Proportion -> BoxInt
+partitionHomog : PureMultiset -> Proportion -> BoxInt
 partitionHomog spec q =
-  evalHomogPolyHMSet (maxEnergyLevel spec) (specToPureMultiset spec) q.propNum q.propDen
+  evalHomogPolyHMSet (maxPolyDegree spec) spec q.propNum q.propDen
 
 ||| Exact rational Gibbs occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
 public export
-gibbsLevelShare : Box BoxInt Nat -> Proportion -> Nat -> Proportion
+gibbsLevelShare : PureMultiset -> Proportion -> Nat -> Proportion
 gibbsLevelShare spec q e =
-  let eMax = maxEnergyLevel spec
-      w    = lookupBox e spec
-  in safeAffineProp (w * powNatNum q.propNum e * powNatNum q.propDen (minus eMax e)) (partitionHomog spec q)
+  let eMax = maxPolyDegree spec
+      k    = scalarKeyHMSet (cast e)
+      w    = lookupKeyHMSet k spec
+      z    = evalHomogPolyHMSet eMax spec q.propNum q.propDen
+      num  = evalHomogPolyHMSet eMax (singletonHMSet k w) q.propNum q.propDen
+  in safeAffineProp num z
 
-||| Exact rational mean energy `<E>(q)` over finite spectrum `spec` at fugacity `q = (num : den)`
+||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : PureMultiset` at fugacity `q`
 ||| via algebraic differentiation `x * dZ/dx` (`derivePolyHMSet`).
 public export
-meanEnergyProp : Box BoxInt Nat -> Proportion -> Proportion
+meanEnergyProp : PureMultiset -> Proportion -> Proportion
 meanEnergyProp spec q =
-  let eMax    = maxEnergyLevel spec
-      numPoly = polyX * derivePolyHMSet (specToPureMultiset spec)
-  in safeAffineProp (evalHomogPolyHMSet eMax numPoly q.propNum q.propDen) (partitionHomog spec q)
+  let eMax = maxPolyDegree spec
+      z    = evalHomogPolyHMSet eMax spec q.propNum q.propDen
+      num  = evalHomogPolyHMSet eMax (polyX * derivePolyHMSet spec) q.propNum q.propDen
+  in safeAffineProp num z
 
 ||| Passive `ExternalLens` evaluating `evalHomogPolyHMSet deg m num den` without mutating `m`.
 public export
@@ -169,8 +169,7 @@ prfMagicMaxelScaleComposition = Refl
 ||| infinite-temperature degeneracy share (`q = 1 : 1`), and finite-fugacity sum `== (1 : 1)`.
 public export
 0 prfGibbsLimitsAndNormalization :
-  (let spec : Box BoxInt Nat
-       spec = fromListBox [(0, 2), (1, 1), (2, 3)]
+  (let spec = 2 + polyX + 3 * polyX * polyX
        q0   = MkProportion 0 1
        qInf = MkProportion 1 1
        qFin = MkProportion 1 2

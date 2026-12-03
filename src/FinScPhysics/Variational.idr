@@ -73,42 +73,56 @@ public export
 flipPhaseMomentum : MultisetAlgebra c a => (a, a) -> (a, a)
 flipPhaseMomentum (q, p) = (q, negM p)
 
-||| Exact integer kick-drift-kick symplectic Verlet step over any `MultisetAlgebra c a`:
+||| Exact integer kick-drift-kick symplectic Verlet step derived from `PureMultiset` potential `pot`:
 ||| `p_{1/2} = p - gradV(q)`, `q' = q + p_{1/2}`, `p' = p_{1/2} - gradV(q')`.
 public export
-symplecticVerletStep : MultisetAlgebra c a => (a -> a) -> (a, a) -> (a, a)
-symplecticVerletStep gradV (q, p) =
-  let pHalf = subM p (gradV q)
+symplecticVerletStep : Ord k => PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+symplecticVerletStep pot (q, p) =
+  let grad  = polyGradBox pot
+      pHalf = subM p (grad q)
       qNext = addM q pHalf
-      pNext = subM pHalf (gradV qNext)
+      pNext = subM pHalf (grad qNext)
   in (qNext, pNext)
 
-||| Iterates `symplecticVerletStep` for `steps` ticks via `powWith`.
+||| Iterates `symplecticVerletStep` for `steps` ticks via `iterateN`.
 public export
-symplecticVerletSteps : MultisetAlgebra c a => Nat -> (a -> a) -> (a, a) -> (a, a)
-symplecticVerletSteps steps gradV = powWith id (.) (symplecticVerletStep gradV) steps
+symplecticVerletSteps : Ord k => Nat -> PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+symplecticVerletSteps steps pot = iterateN steps (symplecticVerletStep pot)
 
-||| Iterates `symplecticVerletStep` using the algebraic derivative `derivePolyHMSet pot` of a `PureMultiset` potential.
+||| Block-structured N-DOF symplectic harmonic transfer `Maxel` over `(Fin 2, k)` for domain
+||| `dom : Box d k` and symmetric stiffness `kStiff : Maxel BoxInt k k SymForm`:
+||| `[[I_k, dt * I_k], [-dt * K, I_k - dt^2 * K]]` (`kroneckerMaxel` composition).
 public export
-symplecticVerletStepsPoly : Ord k => Nat -> PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
-symplecticVerletStepsPoly steps pot = symplecticVerletSteps steps (polyGradBox pot)
+symplecticTransferMaxel :
+  {0 d : Type} ->
+  MultisetWeight d =>
+  Ord k =>
+  Box d k ->
+  (dt : BoxInt) ->
+  Maxel BoxInt k k SymForm ->
+  Maxel BoxInt (Fin 2, k) (Fin 2, k) GeneralForm
+symplecticTransferMaxel dom dt kStiff =
+  let idK = toGeneralMaxel (idMaxelOn dom)
+      kG  = toGeneralMaxel kStiff
+  in kroneckerMaxel (fromListMaxel [(FZ, FZ, 1), (FZ, FS FZ, dt)]) idK <+>
+     kroneckerMaxel (singletonMaxelEdge (FS FZ) (FS FZ) 1) idK <+>
+     kroneckerMaxel (fromListMaxel [(FS FZ, FZ, negate dt), (FS FZ, FS FZ, negate (dt * dt))]) kG
 
-||| Harmonic symplectic transfer matrix `[[1, dt], [-k * dt, 1 - k * dt^2]]` (`det == 1`).
+||| Evolves `(q0, p0) : Box BoxInt (Fin 2, k)` in `O(log steps)` via repeated squaring of `symplecticTransferMaxel`.
 public export
-symplecticTransferMaxel2 : (dt, kSpring : BoxInt) -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-symplecticTransferMaxel2 dt kSpring =
-  fromListMaxel
-    [ (FZ, FZ, 1)
-    , (FZ, FS FZ, dt)
-    , (FS FZ, FZ, negate (kSpring * dt))
-    , (FS FZ, FS FZ, 1 - kSpring * dt * dt)
-    ]
-
-||| Evolves `[q0, p0]` in `O(log steps)` via repeated squaring of `symplecticTransferMaxel2`.
-public export
-evolveSymplecticTransfer2 : Nat -> (dt, kSpring : BoxInt) -> Box BoxInt (Fin 2) -> Box BoxInt (Fin 2)
-evolveSymplecticTransfer2 steps dt kSpring qp0 =
-  actMaxelR (powWith (toGeneralMaxel (blueMetric {n = 2})) composeMaxel (symplecticTransferMaxel2 dt kSpring) steps) qp0
+evolveSymplecticTransfer :
+  {0 d : Type} ->
+  MultisetWeight d =>
+  Ord k =>
+  Nat ->
+  Box d k ->
+  (dt : BoxInt) ->
+  Maxel BoxInt k k SymForm ->
+  Box BoxInt (Fin 2, k) ->
+  Box BoxInt (Fin 2, k)
+evolveSymplecticTransfer steps dom dt kStiff qp0 =
+  let idFull = kroneckerMaxel (toGeneralMaxel (blueMetric {n = 2})) (toGeneralMaxel (idMaxelOn dom))
+  in actMaxelR (powWith idFull composeMaxel (symplecticTransferMaxel dom dt kStiff) steps) qp0
 
 --------------------------------------------------------------------------------
 -- 3. SPARSE ND KLEIN-GORDON / WAVE STENCIL RECURRENCE
@@ -130,7 +144,7 @@ stepKleinGordon stencil mSq (prev, curr) =
 ||| Iterates `stepKleinGordon` for `steps` ticks over sparse `Box BoxInt k`.
 public export
 evolveKleinGordon : MonoidCoord k => Nat -> Box BoxInt k -> BoxInt -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
-evolveKleinGordon steps stencil mSq = powWith id (.) (stepKleinGordon stencil mSq) steps
+evolveKleinGordon steps stencil mSq = iterateN steps (stepKleinGordon stencil mSq)
 
 --------------------------------------------------------------------------------
 -- 4. COMPILE-TIME `QTT 0` PROOFS
@@ -145,16 +159,19 @@ public export
    in FinScPhysics.Variational.discreteAccel q0 q1 q2 == subM (subM q2 q1) (subM q1 q0)) = True
 prfDiscreteAccelTelescopesUniversal = Refl
 
-||| Universal `QTT 0` proof in `Z[dt, k]` that `det(symplecticTransferMaxel2 dt k) == 1`,
-||| paired with composition preservation (`det(M^2) == 1`).
+||| Universal `QTT 0` proof in `Z[dt, k]` that `det(T(dt, k)) == 1`,
+||| paired with composition preservation (`det(T(2, 3)^2) == 1`) on `symplecticTransferMaxel`.
 public export
 0 prfSymplecticTransferDetOneUniversal :
-  (let dt = polyVar {n = 2} FZ
-       k  = polyVar {n = 2} (FS FZ)
-       d0 = (fromInteger 1 * (fromInteger 1 - k * dt * dt)) - (dt * negate (k * dt))
-       m1 = FinScPhysics.Variational.symplecticTransferMaxel2 2 3
-   in (d0 == fromInteger 1) &&
-      (detMaxel2 (composeMaxel m1 m1) == 1)) = True
+  (let dt  = polyVar {n = 2} FZ
+       k   = polyVar {n = 2} (FS FZ)
+       d0  = (fromInteger 1 * (fromInteger 1 - k * dt * dt)) - (dt * negate (k * dt))
+       dom = singletonBox (the (Fin 1) FZ) (MkBoxInt 1)
+       m1  = FinScPhysics.Variational.symplecticTransferMaxel dom 2 (singletonMaxelEdge FZ FZ 3)
+       m2  = composeMaxel m1 m1
+       det2 = lookupMaxel (FZ, FZ) (FZ, FZ) m2 * lookupMaxel (FS FZ, FZ) (FS FZ, FZ) m2 -
+              lookupMaxel (FZ, FZ) (FS FZ, FZ) m2 * lookupMaxel (FS FZ, FZ) (FZ, FZ) m2
+   in (d0 == fromInteger 1) && (det2 == 1)) = True
 prfSymplecticTransferDetOneUniversal = Refl
 
 ||| `QTT 0` proof of 1D Huygens light-cone splitting (`mSq = 0`) and exact 1-step time-reversal (`mSq = 3`).

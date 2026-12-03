@@ -9,65 +9,46 @@ import FinScSpace
 -- 1. SPARSE CLIFFORD / DIRAC MAXEL ALGEBRA OVER (Fin 2, Fin 2)
 --------------------------------------------------------------------------------
 
-||| Real 2x2 basis blocks reusing `FinScSpace.Geometry.Projective` Dihedron generators.
-public export
-pauliI2, pauliX2, pauliZ2, skewEps2 : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-pauliI2  = unitMatI2
-pauliX2  = unitMatR
-pauliZ2  = unitMatS
-skewEps2 = negM unitMatJ
-
-||| Left/Right chiral projectors `(I +/- Z)/2` on the outer block index `Fin 2`.
-public export
-projL2, projR2 : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-projL2 = singletonMaxelEdge FZ FZ 1
-projR2 = singletonMaxelEdge (FS FZ) (FS FZ) 1
-
 ||| Sparse 4x4 real Clifford / Dirac generators over `(Fin 2, Fin 2)` via `kroneckerMaxel`:
 ||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
 public export
 diracId4, diracGamma0, diracGamma1, diracGamma2, diracGamma5 : Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
-diracId4    = kroneckerMaxel pauliI2  pauliI2
-diracGamma0 = kroneckerMaxel pauliX2  pauliI2
-diracGamma1 = kroneckerMaxel skewEps2 pauliX2
-diracGamma2 = kroneckerMaxel skewEps2 pauliZ2
-diracGamma5 = kroneckerMaxel pauliZ2  pauliI2
+diracId4    = kroneckerMaxel unitMatI2 unitMatI2
+diracGamma0 = kroneckerMaxel unitMatR  unitMatI2
+diracGamma1 = kroneckerMaxel (negM unitMatJ) unitMatR
+diracGamma2 = kroneckerMaxel (negM unitMatJ) unitMatS
+diracGamma5 = kroneckerMaxel unitMatS  unitMatI2
 
-||| Block-diagonal 4x4 chiral bispinor double-cover action of a `2x2` Dihedron `Maxel`.
+||| Block-diagonal chiral double-cover pairing of `m` (`L`) with `transpose(adj m)` (`R`) over any `Ord k`.
 public export
-chiralRotorMaxel : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
-chiralRotorMaxel d =
-  kroneckerMaxel projL2 d <+>
-  kroneckerMaxel projR2 (transposeMaxel (adjugateMaxel2 d))
-
-||| Euclidean probability quadrance `psi <.> psi` of a 4-component bispinor.
-public export
-bispinorQuadrance : Box BoxInt (Fin 2, Fin 2) -> BoxInt
-bispinorQuadrance psi = psi <.> psi
+chiralPairMaxel :
+  Ord k =>
+  (Maxel BoxInt k k GeneralForm -> Maxel BoxInt k k GeneralForm) ->
+  Maxel BoxInt k k GeneralForm ->
+  Maxel BoxInt (Fin 2, k) (Fin 2, k) GeneralForm
+chiralPairMaxel adj m =
+  kroneckerMaxel (singletonMaxelEdge FZ FZ 1) m <+>
+  kroneckerMaxel (singletonMaxelEdge (FS FZ) (FS FZ) 1) (transposeMaxel (adj m))
 
 ||| Lorentz-covariant Dirac scalar bilinear `psi^T * gamma0 * psi`.
 public export
 diracScalarPairing : Box BoxInt (Fin 2, Fin 2) -> BoxInt
-diracScalarPairing psi = psi <.> actMaxelR diracGamma0 psi
+diracScalarPairing psi = metricDot diracGamma0 psi psi
 
 --------------------------------------------------------------------------------
--- 3. NON-ABELIAN LATTICE GAUGE ROTOR WILSON-LOOP HOLONOMY
---------------------------------------------------------------------------------
--- 3. NON-ABELIAN LATTICE GAUGE `Maxel` HOLONOMY (VIA `MultisetAlgebra`)
+-- 2. NON-ABELIAN LATTICE GAUGE `Maxel` HOLONOMY
 --------------------------------------------------------------------------------
 
 ||| Pure `Maxel` quaternion `x * I_4 + a * I + b * J + c * K` over `(Fin 2, Fin 2)`
-||| (using `transposeMaxel` as exact conjugate `adj` and `composeMaxel` as group product).
+||| combining pure-imaginary `AntisymForm` basis elements before `toGeneralMaxel`.
 public export
 quatMaxel : (x, a, b, c : BoxInt) -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
 quatMaxel x a b c =
   scaleM x diracId4 <+>
-  scaleM a (toGeneralMaxel quatUnitI) <+>
-  scaleM b (toGeneralMaxel quatUnitJ) <+>
-  scaleM c (toGeneralMaxel quatUnitK)
+  toGeneralMaxel (scaleM a quatUnitI <+> scaleM b quatUnitJ <+> scaleM c quatUnitK)
 
 --------------------------------------------------------------------------------
--- 4. COMPILE-TIME `QTT 0` PROOFS
+-- 3. COMPILE-TIME `QTT 0` PROOFS
 --------------------------------------------------------------------------------
 
 ||| `QTT 0` proof verifying representative (+,-,-,+) Clifford/Dirac squares and
@@ -85,11 +66,11 @@ public export
       (anticommuteMaxel g0 g1 == emptyMaxel)) = True
 prfCliffordDiracAlgebra = Refl
 
-||| `QTT 0` proof that `chiralRotorMaxel` scales `diracScalarPairing` by `detMaxel2 d`.
+||| `QTT 0` proof that `chiralPairMaxel adjugateMaxel2` scales `diracScalarPairing` by `detMaxel2 d`.
 public export
 0 prfChiralSpinorLorentzInvariant :
   (let d1  = dihedron2 3 0 0 (-1)
-       m1  = FinScPhysics.GaugeSpin.chiralRotorMaxel d1
+       m1  = FinScPhysics.GaugeSpin.chiralPairMaxel adjugateMaxel2 d1
        psi = fromListBox [((FZ, FZ), 2), ((FZ, FS FZ), -1), ((FS FZ, FZ), 3), ((FS FZ, FS FZ), 1)]
        psi' = actMaxelR m1 psi
    in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
