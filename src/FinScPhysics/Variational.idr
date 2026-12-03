@@ -32,16 +32,21 @@ trajectoryAction _ _    []               = 0
 trajectoryAction _ _    [_]              = 0
 trajectoryAction g vPot (q0 :: q1 :: qs) = stepLagrangian g vPot q0 q1 + trajectoryAction g vPot (q1 :: qs)
 
-||| Discrete Euler-Lagrange residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + gradV(q_t)`.
+||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `PureMultiset` potential `pot`.
+public export
+polyGradBox : PureMultiset -> Box BoxInt k -> Box BoxInt k
+polyGradBox pot = mapPruneBox (evalPolyHMSetAt (derivePolyHMSet pot))
+
+||| Discrete Euler-Lagrange residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + dV/dq(q_t)` for `PureMultiset` potential `pot`.
 public export
 eulerLagrangeResidual :
   Ord k =>
   Maxel BoxInt k k SymForm ->
-  (Box BoxInt k -> Box BoxInt k) ->
+  PureMultiset ->
   (qPrev, qCurr, qNext : Box BoxInt k) ->
   Box BoxInt k
-eulerLagrangeResidual g gradV qPrev qCurr qNext =
-  actMaxelR g (discreteAccel qPrev qCurr qNext) <+> gradV qCurr
+eulerLagrangeResidual g pot qPrev qCurr qNext =
+  actMaxelR g (discreteAccel qPrev qCurr qNext) <+> polyGradBox pot qCurr
 
 ||| Freezes an ongoing action `TimeStream` under a `GohBound` into a static `SolidifiedStream`.
 public export
@@ -77,6 +82,11 @@ symplecticVerletStep gradV (q, p) =
 public export
 symplecticVerletSteps : MultisetAlgebra c a => Nat -> (a -> a) -> (a, a) -> (a, a)
 symplecticVerletSteps steps gradV = powWith id (.) (symplecticVerletStep gradV) steps
+
+||| Iterates `symplecticVerletStep` using the algebraic derivative `derivePolyHMSet pot` of a `PureMultiset` potential.
+public export
+symplecticVerletStepsPoly : Ord k => Nat -> PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+symplecticVerletStepsPoly steps pot = symplecticVerletSteps steps (polyGradBox pot)
 
 ||| Harmonic symplectic transfer matrix `[[1, dt], [-k * dt, 1 - k * dt^2]]` (`det == 1`).
 public export
