@@ -11,13 +11,13 @@ import FinScSpace
 
 ||| Reverses the bivector sign of a `Rotor`: `conjRotor (x, v) = (x, -v)`.
 public export
-conjRotor : Rotor -> Rotor
+conjRotor : Box BoxInt (Fin 4) -> Box BoxInt (Fin 4)
 conjRotor r = mkRotor (rotorScalar r) (negM (rotorBivector r))
 
 ||| Parity-conjugate 2x2 Weyl block `adjugate(D)^T` satisfying the exact composition law
 ||| `rightChiralMaxel2 (composeRotor redMetric r2 r1) == composeMaxel (rightChiralMaxel2 r2) (rightChiralMaxel2 r1)`.
 public export
-rightChiralMaxel2 : Rotor -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
+rightChiralMaxel2 : Box BoxInt (Fin 4) -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
 rightChiralMaxel2 r = transposeMaxel (rotorToDihedronMaxel2 (conjRotor r))
 
 --------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ diracGamma5 = kroneckerMaxel pauliZ2  pauliI2
 
 ||| Block-diagonal 4x4 chiral bispinor double-cover action of a `Rotor`.
 public export
-chiralRotorMaxel : Rotor -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
+chiralRotorMaxel : Box BoxInt (Fin 4) -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
 chiralRotorMaxel r =
   kroneckerMaxel projL2 (rotorToDihedronMaxel2 r) <+>
   kroneckerMaxel projR2 (rightChiralMaxel2 r)
@@ -73,9 +73,9 @@ diracScalarPairing psi = psi <.> actMaxelR diracGamma0 psi
 public export
 gaugeTransformLink :
   Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> Rotor) ->
-  (k -> k -> Rotor) ->
-  k -> k -> Rotor
+  (k -> Box BoxInt (Fin 4)) ->
+  (k -> k -> Box BoxInt (Fin 4)) ->
+  k -> k -> Box BoxInt (Fin 4)
 gaugeTransformLink g gaugeAt linkAt u v =
   composeRotor g (gaugeAt u) (composeRotor g (linkAt u v) (conjRotor (gaugeAt v)))
 
@@ -83,8 +83,8 @@ gaugeTransformLink g gaugeAt linkAt u v =
 public export
 pathHolonomyRotor :
   Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> k -> Rotor) ->
-  k -> List k -> k -> Rotor
+  (k -> k -> Box BoxInt (Fin 4)) ->
+  k -> List k -> k -> Box BoxInt (Fin 4)
 pathHolonomyRotor _ linkAt u []        vEnd = linkAt u vEnd
 pathHolonomyRotor g linkAt u (v :: vs) vEnd =
   composeRotor g (linkAt u v) (pathHolonomyRotor g linkAt v vs vEnd)
@@ -93,13 +93,13 @@ pathHolonomyRotor g linkAt u (v :: vs) vEnd =
 public export
 wilsonLoopRotor :
   Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> k -> Rotor) ->
-  k -> List k -> Rotor
+  (k -> k -> Box BoxInt (Fin 4)) ->
+  k -> List k -> Box BoxInt (Fin 4)
 wilsonLoopRotor g linkAt base vs = pathHolonomyRotor g linkAt base vs base
 
 ||| Scale-free projective signed trace invariant `sgn(x) * x^2 / N_g(W)` of a Wilson-loop `Rotor`.
 public export
-wilsonSignedTraceProp : Maxel BoxInt (Fin 3) (Fin 3) SymForm -> Rotor -> Proportion
+wilsonSignedTraceProp : Maxel BoxInt (Fin 3) (Fin 3) SymForm -> Box BoxInt (Fin 4) -> Proportion
 wilsonSignedTraceProp g w =
   let s = rotorScalar w
   in MkProportion (s * abs s) (rotorNorm g w)
@@ -138,9 +138,9 @@ prfChiralSpinorLorentzInvariant = Refl
 ||| `Rotor` gauge conjugation preserving `wilsonSignedTraceProp`.
 public export
 0 prfNonAbelianWilsonLoopInvariance :
-  (let rot90 : Rotor
+  (let rot90 : Box BoxInt (Fin 4)
        rot90 = spatialRotationRotor 0 1
-       linkAt : Fin 2 -> Fin 2 -> Rotor
+       linkAt : Fin 2 -> Fin 2 -> Box BoxInt (Fin 4)
        linkAt _ _ = rot90
        wOrig  = FinScPhysics.GaugeSpin.wilsonLoopRotor blueMetric linkAt FZ [FS FZ]
        g0     = mkRotor 1 (vec3Box 2 3 (-1))
