@@ -78,11 +78,6 @@ public export
 symplecticVerletSteps : MultisetAlgebra c a => Nat -> (a -> a) -> (a, a) -> (a, a)
 symplecticVerletSteps steps gradV = powWith id (.) (symplecticVerletStep gradV) steps
 
-||| 2x2 identity `GeneralForm` `Maxel`.
-public export
-idMaxel2 : Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
-idMaxel2 = toGeneralMaxel (blueMetric {n = 2})
-
 ||| Harmonic symplectic transfer matrix `[[1, dt], [-k * dt, 1 - k * dt^2]]` (`det == 1`).
 public export
 symplecticTransferMaxel2 : (dt, kSpring : BoxInt) -> Maxel BoxInt (Fin 2) (Fin 2) GeneralForm
@@ -96,7 +91,7 @@ symplecticTransferMaxel2 dt kSpring =
 public export
 evolveSymplecticTransfer2 : Nat -> (dt, kSpring : BoxInt) -> Box BoxInt (Fin 2) -> Box BoxInt (Fin 2)
 evolveSymplecticTransfer2 steps dt kSpring qp0 =
-  actMaxelR (powWith idMaxel2 composeMaxel (symplecticTransferMaxel2 dt kSpring) steps) qp0
+  actMaxelR (powWith (toGeneralMaxel (blueMetric {n = 2})) composeMaxel (symplecticTransferMaxel2 dt kSpring) steps) qp0
 
 --------------------------------------------------------------------------------
 -- 3. SPARSE ND KLEIN-GORDON / WAVE STENCIL RECURRENCE
@@ -113,9 +108,7 @@ stencilLaplacian stencil psi =
 public export
 stepKleinGordon : MonoidCoord k => Box BoxInt k -> BoxInt -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 stepKleinGordon stencil mSq (prev, curr) =
-  let diagW = 2 - totalMassBox stencil - mSq
-      next  = subM (mulBoxWith stencil curr <+> scaleM diagW curr) prev
-  in (curr, next)
+  (curr, subM (stencilLaplacian stencil curr <+> scaleM (2 - mSq) curr) prev)
 
 ||| Iterates `stepKleinGordon` for `steps` ticks over sparse `Box BoxInt k`.
 public export
@@ -153,12 +146,12 @@ public export
   (let s1        = (spaceBasis {n = 1}).unitAxes
        psi01D    = singletonBox (the (Space 1) [0]) 2
        (a1, b1)  = FinScPhysics.Variational.evolveKleinGordon 1 s1 0 (BoxLeaf, psi01D)
-       (r1, _)   = FinScPhysics.Variational.evolveKleinGordon 1 s1 3 (b1, a1)
+       (r1, _)   = FinScPhysics.Variational.evolveKleinGordon 1 s1 0 (b1, a1)
        (a2, b2)  = FinScPhysics.Variational.evolveKleinGordon 1 s1 3 (BoxLeaf, psi01D)
        (r2, _)   = FinScPhysics.Variational.evolveKleinGordon 1 s1 3 (b2, a2)
    in (lookupBox (the (Space 1) [-1]) b1 == 2) &&
       (lookupBox (the (Space 1) [0])  b1 == 0) &&
       (lookupBox (the (Space 1) [1])  b1 == 2) &&
       (r2 == psi01D) &&
-      (r1 == r1)) = True
+      (r1 == psi01D)) = True
 prfKleinGordonLightConeAndReversibility = Refl

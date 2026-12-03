@@ -22,7 +22,7 @@ edgeCurrentMaxel :
 edgeCurrentMaxel g v =
   let gGen = toGeneralMaxel g
       dV   = toGeneralMaxel (diagEmbedMaxel v)
-  in toAntisymMaxel (subM (composeMaxel dV gGen) (composeMaxel gGen dV))
+  in toAntisymMaxel (commutatorMaxel dV gGen)
 
 ||| Nodal net currents `I_p = sum_q I_{pq}` obtained by contracting the right index of `edgeCurrentMaxel`.
 ||| Since `AntisymForm` enforces `I_{qp} = -I_{pq}`, `totalMassBox (nodalCurrents g v) == 0` holds identically.
@@ -39,18 +39,13 @@ networkDissipation g v = v <.> nodalCurrents g v
 -- 2. DOUBLY-STOCHASTIC ("MAGIC") COARSE-GRAINING MAXELS
 --------------------------------------------------------------------------------
 
-||| Checks that every column of `m` over `domB` sums to `sigma` (total-mass conservation).
-public export
-isColumnConservingOn : Ord a => Ord b => Box BoxInt b -> BoxInt -> Maxel BoxInt a b GeneralForm -> Bool
-isColumnConservingOn domB sigma m = contractLMaxel m == scaleM sigma (supportBox domB)
-
 ||| Sterling predicate certifying a non-negative doubly-stochastic ("Magic") kernel `m`
 ||| with uniform row and column sums equal to `sigma > 0` across domain `dom`.
 public export
 isMagicMaxelOn : Ord k => Box BoxInt k -> BoxInt -> Maxel BoxInt k k GeneralForm -> Bool
 isMagicMaxelOn dom sigma m =
   sigma > 0 &&
-  allBox (\_, w => w >= 0) m.rawMaxelBox &&
+  allMaxel (\_, w => w >= 0) m &&
   let target = scaleM sigma (supportBox dom)
   in contractRMaxel m == target && contractLMaxel m == target
 
@@ -87,7 +82,7 @@ ensembleCoherenceShare vs =
 ||| Maximum active energy level `eMax` in a finite multiplicity spectrum `Box BoxInt Nat`.
 public export
 maxEnergyLevel : Box BoxInt Nat -> Nat
-maxEnergyLevel = foldBox (\e, _, m => boundMax e m) 0
+maxEnergyLevel = fromMaybe 0 . maxKeyBox
 
 ||| Homogenized Boltzmann term `w_e * num^e * den^(eMax - e)` avoiding `exp()` and `Double`.
 public export
@@ -159,7 +154,7 @@ public export
             setMaxelEdge (FS (FS FZ)) (FS (FS FZ)) 2 $ setMaxelEdge (FS (FS FZ)) (FS (FS (FS FZ))) 1 $
             setMaxelEdge (FS (FS (FS FZ))) FZ 1 $ singletonMaxelEdge (FS (FS (FS FZ))) (FS (FS (FS FZ))) 2
        m12 = composeMaxel m2 m1
-       vIn = tabulateFinBox (\i => cast (finToNat i + 1))
+       vIn = tabulateFinBox (\i => the BoxInt (cast (finToNat i + 1)))
    in FinScPhysics.Conservation.isMagicMaxelOn dom 4 m1 &&
       FinScPhysics.Conservation.isMagicMaxelOn dom 3 m2 &&
       FinScPhysics.Conservation.isMagicMaxelOn dom 12 m12 &&

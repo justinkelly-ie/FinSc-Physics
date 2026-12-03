@@ -48,16 +48,6 @@ diracGamma1 = kroneckerMaxel skewEps2 pauliX2
 diracGamma2 = kroneckerMaxel skewEps2 pauliZ2
 diracGamma5 = kroneckerMaxel pauliZ2  pauliI2
 
-||| Anticommutator `{A, B} = A * B + B * A` on `GeneralForm` `Maxel`s.
-public export
-anticommuteMaxel :
-  Ord k =>
-  MultisetWeight c =>
-  Maxel c k k GeneralForm ->
-  Maxel c k k GeneralForm ->
-  Maxel c k k GeneralForm
-anticommuteMaxel a b = composeMaxel a b <+> composeMaxel b a
-
 ||| Block-diagonal 4x4 chiral bispinor double-cover action of a `Rotor`.
 public export
 chiralRotorMaxel : Rotor -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
@@ -128,7 +118,7 @@ public export
    in (composeMaxel g0 g0 == i4) &&
       (composeMaxel g1 g1 == negI4) &&
       (composeMaxel g5 g5 == i4) &&
-      (FinScPhysics.GaugeSpin.anticommuteMaxel g0 g1 == emptyMaxel)) = True
+      (anticommuteMaxel g0 g1 == emptyMaxel)) = True
 prfCliffordDiracAlgebra = Refl
 
 ||| `QTT 0` proof that `chiralRotorMaxel` scales `diracScalarPairing` by `rotorNorm redMetric r`.
