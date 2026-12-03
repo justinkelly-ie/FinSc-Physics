@@ -20,17 +20,22 @@ public export
 canonicalMomentum : Ord k => Maxel BoxInt k k SymForm -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
 canonicalMomentum g q0 q1 = actMaxelR g (subM q1 q0)
 
-||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)`.
+||| Evaluates a univariate `PureMultiset` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
 public export
-stepLagrangian : Ord k => Maxel BoxInt k k SymForm -> (Box BoxInt k -> BoxInt) -> (q0, q1 : Box BoxInt k) -> BoxInt
-stepLagrangian g vPot q0 q1 = metricQuadrance g (subM q1 q0) - vPot q0
+polyPotBox : PureMultiset -> Box BoxInt k -> BoxInt
+polyPotBox pot = totalMassBox . mapPruneBox (evalPolyHMSetAt pot)
 
-||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list.
+||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `PureMultiset` potential `pot`.
 public export
-trajectoryAction : Ord k => Maxel BoxInt k k SymForm -> (Box BoxInt k -> BoxInt) -> List (Box BoxInt k) -> BoxInt
-trajectoryAction _ _    []               = 0
-trajectoryAction _ _    [_]              = 0
-trajectoryAction g vPot (q0 :: q1 :: qs) = stepLagrangian g vPot q0 q1 + trajectoryAction g vPot (q1 :: qs)
+stepLagrangian : Ord k => Maxel BoxInt k k SymForm -> PureMultiset -> (q0, q1 : Box BoxInt k) -> BoxInt
+stepLagrangian g pot q0 q1 = metricQuadrance g (subM q1 q0) - polyPotBox pot q0
+
+||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list for `PureMultiset` potential `pot`.
+public export
+trajectoryAction : Ord k => Maxel BoxInt k k SymForm -> PureMultiset -> List (Box BoxInt k) -> BoxInt
+trajectoryAction _ _   []               = 0
+trajectoryAction _ _   [_]              = 0
+trajectoryAction g pot (q0 :: q1 :: qs) = stepLagrangian g pot q0 q1 + trajectoryAction g pot (q1 :: qs)
 
 ||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `PureMultiset` potential `pot`.
 public export
