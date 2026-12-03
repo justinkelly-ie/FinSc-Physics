@@ -1,0 +1,14 @@
+# Tell GitHub Linguist to detect Idris 2 properly
+*.idr linguist-language=Idris
+*.ipkg linguist-language=Idris
+
+# Literate Idris (Markdown with embedded code blocks)
+**/Main.md linguist-language=Idris
+
+# Don't count generated test output
+**/output linguist-generated
+**/expected linguist-generated
+**/compileChez linguist-generated
+
+# Ignore visualizer in language statistics so it shows as Idris
+visualizer/** linguist-vendored

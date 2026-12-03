@@ -1,0 +1,11 @@
+# Idris 2 build artifacts
+build/
+**/*.ttc
+**/*.ttm
+**/*.ibc
+**/*.ss
+**/*.so
+
+# Generated experiment / audit telemetry
+audit_trace.txt
+experiment_trace.txt

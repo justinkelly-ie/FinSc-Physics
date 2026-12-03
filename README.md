@@ -1,0 +1,41 @@
+# FinSc-Physics
+
+**Layer 4 algebraic physics library built directly on `FinSc-Box`, `FinSc-Space`, and `FinSc-Lens` — zero new bespoke data/record types, zero floating-point arithmetic, and zero Category Theory wrappers.**
+
+```text
+FinSc-Box       (Layer 1: Pure Box, HereditaryMSet, Maxel, Space n, GohBound, Dec/Subset)
+    │             └── Verified by FinSc-Box-Wiki
+    ▼
+FinSc-Space     (Layer 2: Geometry.{Affine, Projective} + Blind Dynamics — App1, NoThrow)
+    │             └── Verified by FinSc-Space-Wiki
+    ▼
+FinSc-Lens      (Layer 3: Non-Perturbing Horizons, Proportion/Rotor Readouts & BlackBoxLab)
+    │             └── Verified by FinSc-Lens-Wiki
+    ▼
+FinSc-Physics   (Layer 4: Algebraic Variational, Gauge-Spin & Conservation Laws)
+                  └── Verified by FinSc-Physics-Wiki
+```
+
+## Modules
+
+- `FinScPhysics.Variational` — Discrete Euler–Lagrange residual, canonical Noether momentum, kick–drift–kick symplectic Verlet over `MultisetAlgebra`, `O(log n)` symplectic transfer `Maxel` evolution, `GohBound` trajectory action freeze-out, and sparse $N$D Klein–Gordon stencil recurrence.
+- `FinScPhysics.GaugeSpin` — Sparse Clifford/Dirac `Maxel` algebra via `kroneckerMaxel`, chiral `Rotor` double-cover action, and non-Abelian lattice gauge `Rotor` Wilson-loop holonomy.
+- `FinScPhysics.Conservation` — Reciprocal network Kirchhoff conservation (`[D_V, G]` -> `AntisymForm`) and Joule dissipation, doubly-stochastic ("Magic") coarse-graining `Maxel` composition, ensemble chromogeometric coherence deficit, and `exp`-free homogenized Gibbs partition `Proportion`s.
+- `FinScPhysics` — Public Layer 4 re-export facade (`FinScBox`, `FinScSpace`, `FinScLens`, and all three `FinScPhysics.*` modules).
+
+## Building & Verification
+
+```bash
+# Build and install Layer 4
+idris2 --build FinSc-Physics.ipkg
+idris2 --install FinSc-Physics.ipkg
+
+# Run the Layer 4 literate verification suite
+cd ../FinSc-Physics-Wiki
+idris2 --build FinSc-Physics-Wiki.ipkg
+./build/exec/finsc-physics-wiki
+```
+
+## License
+
+Released under the MIT License.
