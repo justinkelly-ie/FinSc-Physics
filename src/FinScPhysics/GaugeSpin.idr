@@ -68,41 +68,18 @@ diracScalarPairing psi = psi <.> actMaxelR diracGamma0 psi
 --------------------------------------------------------------------------------
 -- 3. NON-ABELIAN LATTICE GAUGE ROTOR WILSON-LOOP HOLONOMY
 --------------------------------------------------------------------------------
+-- 3. NON-ABELIAN LATTICE GAUGE `Maxel` HOLONOMY (VIA `MultisetAlgebra`)
+--------------------------------------------------------------------------------
 
-||| Local gauge transformation of a link `U_{uv} -> V_u * U_{uv} * conj(V_v)` under metric `g`.
+||| Pure `Maxel` quaternion `x * I_4 + a * I + b * J + c * K` over `(Fin 2, Fin 2)`
+||| (using `transposeMaxel` as exact conjugate `adj` and `composeMaxel` as group product).
 public export
-gaugeTransformLink :
-  Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> Box BoxInt (Fin 4)) ->
-  (k -> k -> Box BoxInt (Fin 4)) ->
-  k -> k -> Box BoxInt (Fin 4)
-gaugeTransformLink g gaugeAt linkAt u v =
-  composeRotor g (gaugeAt u) (composeRotor g (linkAt u v) (conjRotor (gaugeAt v)))
-
-||| Ordered `Rotor` product along a path `u -> vs -> vEnd`.
-public export
-pathHolonomyRotor :
-  Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> k -> Box BoxInt (Fin 4)) ->
-  k -> List k -> k -> Box BoxInt (Fin 4)
-pathHolonomyRotor _ linkAt u []        vEnd = linkAt u vEnd
-pathHolonomyRotor g linkAt u (v :: vs) vEnd =
-  composeRotor g (linkAt u v) (pathHolonomyRotor g linkAt v vs vEnd)
-
-||| Closed Wilson-loop `Rotor` holonomy `base -> vs -> base`.
-public export
-wilsonLoopRotor :
-  Maxel BoxInt (Fin 3) (Fin 3) SymForm ->
-  (k -> k -> Box BoxInt (Fin 4)) ->
-  k -> List k -> Box BoxInt (Fin 4)
-wilsonLoopRotor g linkAt base vs = pathHolonomyRotor g linkAt base vs base
-
-||| Scale-free projective signed trace invariant `sgn(x) * x^2 / N_g(W)` of a Wilson-loop `Rotor`.
-public export
-wilsonSignedTraceProp : Maxel BoxInt (Fin 3) (Fin 3) SymForm -> Box BoxInt (Fin 4) -> Proportion
-wilsonSignedTraceProp g w =
-  let s = rotorScalar w
-  in MkProportion (s * abs s) (rotorNorm g w)
+quatMaxel : (x, a, b, c : BoxInt) -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
+quatMaxel x a b c =
+  scaleM x diracId4 <+>
+  scaleM a (toGeneralMaxel quatUnitI) <+>
+  scaleM b (toGeneralMaxel quatUnitJ) <+>
+  scaleM c (toGeneralMaxel quatUnitK)
 
 --------------------------------------------------------------------------------
 -- 4. COMPILE-TIME `QTT 0` PROOFS
@@ -134,18 +111,16 @@ public export
       rotorNorm redMetric r1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
 prfChiralSpinorLorentzInvariant = Refl
 
-||| `QTT 0` proof of Aharonov-Bohm pi-flux on `wilsonLoopRotor` and single-vertex
-||| `Rotor` gauge conjugation preserving `wilsonSignedTraceProp`.
+||| `QTT 0` proof of Aharonov-Bohm pi-flux on `wilsonLoopMaxel` and single-vertex
+||| pure `Maxel` gauge conjugation (`gaugeTransformMaxel transposeMaxel`) preserving `wilsonSignedTraceMaxelProp`.
 public export
 0 prfNonAbelianWilsonLoopInvariance :
-  (let rot90 : Box BoxInt (Fin 4)
-       rot90 = spatialRotationRotor 0 1
-       linkAt : Fin 2 -> Fin 2 -> Box BoxInt (Fin 4)
-       linkAt _ _ = rot90
-       wOrig  = FinScPhysics.GaugeSpin.wilsonLoopRotor blueMetric linkAt FZ [FS FZ]
-       g0     = mkRotor 1 (vec3Box 2 3 (-1))
-       wConj  = composeRotor blueMetric g0 (composeRotor blueMetric wOrig (FinScPhysics.GaugeSpin.conjRotor g0))
-       trOrig = FinScPhysics.GaugeSpin.wilsonSignedTraceProp blueMetric wOrig
-       trConj = FinScPhysics.GaugeSpin.wilsonSignedTraceProp blueMetric wConj
+  (let linkAt : Fin 2 -> Fin 2 -> Maxel BoxInt (Fin 2, Fin 2) (Fin 2, Fin 2) GeneralForm
+       linkAt _ _ = FinScPhysics.GaugeSpin.quatMaxel 0 1 0 0
+       wOrig  = wilsonLoopMaxel linkAt FZ [FS FZ]
+       g0     = FinScPhysics.GaugeSpin.quatMaxel 1 2 3 (-1)
+       wConj  = composeMaxel g0 (composeMaxel wOrig (transposeMaxel g0))
+       trOrig = wilsonSignedTraceMaxelProp 4 transposeMaxel wOrig
+       trConj = wilsonSignedTraceMaxelProp 4 transposeMaxel wConj
    in (trOrig == MkProportion (-1) 1) && (trOrig == trConj)) = True
 prfNonAbelianWilsonLoopInvariance = Refl
