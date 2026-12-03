@@ -87,8 +87,7 @@ maxEnergyLevel = fromMaybe 0 . maxKeyBox
 ||| Converts a finite energy spectrum `Box BoxInt Nat` into a univariate `PureMultiset` polynomial.
 public export
 specToPureMultiset : Box BoxInt Nat -> PureMultiset
-specToPureMultiset spec =
-  MkHMSet (foldBox (\e, w, acc => addAtKeyBox (scalarKeyHMSet (cast e)) w acc) BoxLeaf spec)
+specToPureMultiset = MkHMSet . mapBox (scalarKeyHMSet . cast)
 
 ||| Homogenized finite partition polynomial `Z(num, den) = sum_e w_e * num^e * den^(eMax - e)`.
 public export
