@@ -122,7 +122,7 @@ homogPolyLens deg num den = zoomedPureLens emptyHMSet emptyHMSet (\m => evalHomo
 public export
 0 prfKirchhoffAndDissipation :
   (let gNet : Box (Box BoxInt (Fin 3)) (Fin 3)
-       gNet = fromListSymNested [(FZ, FS FZ, MkBoxInt 2), (FZ, FS (FS FZ), MkBoxInt 1), (FS FZ, FS (FS FZ), MkBoxInt 3)]
+       gNet = fromListMirroredNested id [(FZ, FS FZ, MkBoxInt 2), (FZ, FS (FS FZ), MkBoxInt 1), (FS FZ, FS (FS FZ), MkBoxInt 3)]
        vVec : Box BoxInt (Fin 3)
        vVec = fromSeqBox [10, 5, 2]
        cur  = FinScPhysics.Conservation.nodalCurrents gNet vVec
