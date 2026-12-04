@@ -66,81 +66,26 @@ public export
       (anticommuteNested g0 g1 == BoxLeaf)) = True
 prfCliffordDiracAlgebra = Refl
 
-0 f00, f01, f10, f11 : (Fin 2, Fin 2)
-f00 = (FZ, FZ)
-f01 = (FZ, FS FZ)
-f10 = (FS FZ, FZ)
-f11 = (FS FZ, FS FZ)
-
-0 d1NormVal : Box (Box BoxInt (Fin 2)) (Fin 2)
-d1NormVal =
-  BoxNode 2 BoxLeaf FZ (BoxNode 1 BoxLeaf FZ (MkBoxInt 2) BoxLeaf)
-            (BoxNode 1 BoxLeaf (FS FZ) (BoxNode 1 BoxLeaf (FS FZ) (MkBoxInt 4) BoxLeaf) BoxLeaf)
-
-0 m1NormVal : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-m1NormVal =
-  BoxNode 3
-    (BoxNode 2 BoxLeaf f00 (BoxNode 1 BoxLeaf f00 (MkBoxInt 2) BoxLeaf)
-               (BoxNode 1 BoxLeaf f01 (BoxNode 1 BoxLeaf f01 (MkBoxInt 4) BoxLeaf) BoxLeaf))
-    f10 (BoxNode 1 BoxLeaf f10 (MkBoxInt 4) BoxLeaf)
-    (BoxNode 1 BoxLeaf f11 (BoxNode 1 BoxLeaf f11 (MkBoxInt 2) BoxLeaf) BoxLeaf)
-
-0 chiralM1Step :
-  (m1 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)) ->
-  m1 = FinScPhysics.GaugeSpin.m1NormVal ->
-  (let psi  = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
-                          , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
-       psi' = actNestedR m1 psi
-   in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
-      detBox2 FinScPhysics.GaugeSpin.d1NormVal * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
-chiralM1Step _ Refl = Refl
-
-0 chiralD1Step :
-  (d1 : Box (Box BoxInt (Fin 2)) (Fin 2)) ->
-  d1 = FinScPhysics.GaugeSpin.d1NormVal ->
-  (let m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugateBox2 d1
+||| `QTT 0` proof that `chiralPairBox adjugateBox2` scales `diracScalarPairing` by `detBox2 d`.
+public export
+0 prfChiralSpinorLorentzInvariant :
+  (let d1   = dihedron2 3 0 0 (-1)
+       m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugateBox2 d1
        psi  = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
                           , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
        psi' = actNestedR m1 psi
    in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
       detBox2 d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
-chiralD1Step _ Refl =
-  FinScPhysics.GaugeSpin.chiralM1Step
-    (FinScPhysics.GaugeSpin.chiralPairBox adjugateBox2 FinScPhysics.GaugeSpin.d1NormVal) Refl
-
-||| `QTT 0` proof that `chiralPairBox adjugateBox2` scales `diracScalarPairing` by `detBox2 d`.
-public export
-0 prfChiralSpinorLorentzInvariant :
-  (let d1  = dihedron2 3 0 0 (-1)
-       m1  = FinScPhysics.GaugeSpin.chiralPairBox adjugateBox2 d1
-       psi = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
-                         , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
-       psi' = actNestedR m1 psi
-   in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
-      detBox2 d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
-prfChiralSpinorLorentzInvariant =
-  FinScPhysics.GaugeSpin.chiralD1Step (dihedron2 3 0 0 (-1)) Refl
-
-public export
-wilsonLink : Fin 2 -> Fin 2 -> Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-wilsonLink _ _ = quatUnitI
-
-public export
-wilsonPairInvariant :
-  Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2) ->
-  Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2) ->
-  Bool
-wilsonPairInvariant wOrig wConj =
-  let trOrig = wilsonSignedTraceBoxProp 4 transposeNested wOrig
-      trConj = wilsonSignedTraceBoxProp 4 transposeNested wConj
-  in (trOrig == MkProportion (-1) 1) && (trOrig == trConj)
+prfChiralSpinorLorentzInvariant = Refl
 
 ||| `QTT 0` proof of Aharonov-Bohm pi-flux on `composePathNested` and single-vertex
 ||| pure nested-`Box` gauge conjugation (`g = I_4 + J`, `[I, J] /= 0`) preserving `wilsonSignedTraceBoxProp`.
 public export
 0 prfNonAbelianWilsonLoopInvariance :
-  (let w0    = composePathNested FinScPhysics.GaugeSpin.wilsonLink FZ [FS FZ] FZ
-       g0    = FinScPhysics.GaugeSpin.quatBox 1 0 1 0
-       wConj = composeNested g0 (composeNested w0 (transposeNested g0))
-   in FinScPhysics.GaugeSpin.wilsonPairInvariant w0 wConj) = True
+  (let w0     = composePathNested (\_, _ => quatUnitI) (the (Fin 2) FZ) [FS FZ] FZ
+       g0     = FinScPhysics.GaugeSpin.quatBox 1 0 1 0
+       wConj  = composeNested g0 (composeNested w0 (transposeNested g0))
+       trOrig = wilsonSignedTraceBoxProp 4 transposeNested w0
+       trConj = wilsonSignedTraceBoxProp 4 transposeNested wConj
+   in (trOrig == MkProportion (-1) 1) && (trOrig == trConj)) = True
 prfNonAbelianWilsonLoopInvariance = Refl

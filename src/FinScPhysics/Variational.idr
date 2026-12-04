@@ -104,8 +104,7 @@ symplecticTransferBox :
 symplecticTransferBox dom dt kStiff =
   let idK : Box (Box BoxInt k) k
       idK = idNestedOn dom
-  in kroneckerNested (fromListNestedBox [(FZ, FZ, MkBoxInt 1), (FZ, FS FZ, dt)]) idK <+>
-     kroneckerNested (singletonNestedBox (FS FZ) (FS FZ) (MkBoxInt 1)) idK <+>
+  in kroneckerNested (fromListNestedBox [(FZ, FZ, MkBoxInt 1), (FZ, FS FZ, dt), (FS FZ, FS FZ, MkBoxInt 1)]) idK <+>
      kroneckerNested (fromListNestedBox [(FS FZ, FZ, negate dt), (FS FZ, FS FZ, negate (dt * dt))]) kStiff
 
 ||| Evolves `(q0, p0) : Box BoxInt (Fin 2, k)` in `O(log steps)` via repeated squaring of `symplecticTransferBox`.

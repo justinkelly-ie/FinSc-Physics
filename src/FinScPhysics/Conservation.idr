@@ -88,26 +88,26 @@ partitionHomog : PureMultiset -> Proportion -> BoxInt
 partitionHomog spec q =
   evalHomogPolyHMSet (maxPolyDegree spec) spec q.propNum q.propDen
 
+||| Homogenized partition ratio `evalHomogPolyHMSet(numPoly) / evalHomogPolyHMSet(spec)` at fugacity `q`.
+public export
+homogPolyShare : PureMultiset -> Proportion -> PureMultiset -> Proportion
+homogPolyShare spec q numPoly =
+  let eMax = maxPolyDegree spec
+  in safeAffineProp (evalHomogPolyHMSet eMax numPoly q.propNum q.propDen)
+                    (evalHomogPolyHMSet eMax spec q.propNum q.propDen)
+
 ||| Exact rational Gibbs occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
 public export
 gibbsLevelShare : PureMultiset -> Proportion -> Nat -> Proportion
 gibbsLevelShare spec q e =
-  let eMax = maxPolyDegree spec
-      k    = scalarKeyHMSet (cast e)
-      w    = lookupKeyHMSet k spec
-      z    = evalHomogPolyHMSet eMax spec q.propNum q.propDen
-      num  = evalHomogPolyHMSet eMax (singletonHMSet k w) q.propNum q.propDen
-  in safeAffineProp num z
+  let k = scalarKeyHMSet (cast e)
+  in homogPolyShare spec q (singletonHMSet k (lookupKeyHMSet k spec))
 
 ||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : PureMultiset` at fugacity `q`
 ||| via algebraic differentiation `x * dZ/dx` (`derivePolyHMSet`).
 public export
 meanEnergyProp : PureMultiset -> Proportion -> Proportion
-meanEnergyProp spec q =
-  let eMax = maxPolyDegree spec
-      z    = evalHomogPolyHMSet eMax spec q.propNum q.propDen
-      num  = evalHomogPolyHMSet eMax (polyX * derivePolyHMSet spec) q.propNum q.propDen
-  in safeAffineProp num z
+meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePolyHMSet spec)
 
 ||| Passive `ExternalLens` evaluating `evalHomogPolyHMSet deg m num den` without mutating `m`.
 public export
