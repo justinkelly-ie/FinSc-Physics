@@ -6,8 +6,33 @@ import FinScSpace
 %default total
 
 --------------------------------------------------------------------------------
--- 1. SPARSE CLIFFORD / DIRAC NESTED BOX ALGEBRA OVER (Fin 2, Fin 2)
+-- 1. 2x2 SPINOR / DIHEDRON SPECIAL CASE & CLIFFORD / DIRAC BOX ALGEBRA
 --------------------------------------------------------------------------------
+
+||| Antisymmetric 2x2 Dihedron/spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`
+||| (specializing general `setMirroredEdge negWeight k0 k1 (-1) BoxLeaf` to `{FZ, FS FZ}`).
+public export
+unitMatJ : Box (Box BoxInt (Fin 2)) (Fin 2)
+unitMatJ = setMirroredEdge negWeight FZ (FS FZ) (-1) BoxLeaf
+
+||| `2x2` Dihedron nested `Box` `x * I + t * J + r * R + s * S = [[x+s, r-t], [r+t, x-s]]`.
+||| Concrete `Fin 2` spinor/Lorentz double-cover specialization of general nested-`Box` algebra.
+public export
+dihedron : (x, t, r, s : BoxInt) -> Box (Box BoxInt (Fin 2)) (Fin 2)
+dihedron x t r s =
+  scaleM x blueMetric <+> scaleM t unitMatJ <+> scaleM r greenMetric <+> scaleM s redMetric
+
+||| Exact `2x2` adjugate via Cayley-Hamilton `tr(M) * I - M` (`D * adjugate D == det D * I`).
+public export
+adjugate : Box (Box BoxInt (Fin 2)) (Fin 2) -> Box (Box BoxInt (Fin 2)) (Fin 2)
+adjugate m = subM (scaleM (traceNested m) blueMetric) m
+
+||| Quaternion units `{i, j, k}` embedded inside coupled Dihedron pair `D (x) D` over `(Fin 2, Fin 2)`.
+public export
+quatUnitI, quatUnitJ, quatUnitK : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
+quatUnitI = kroneckerNested (negM unitMatJ) redMetric
+quatUnitJ = kroneckerNested blueMetric unitMatJ
+quatUnitK = kroneckerNested unitMatJ greenMetric
 
 ||| Sparse 4x4 real Clifford / Dirac generators over `(Fin 2, Fin 2)` via `kroneckerNested`:
 ||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
@@ -89,3 +114,36 @@ public export
        trConj = wilsonSignedTraceBoxProp 4 transposeNested wConj
    in (trOrig == MkProportion (-1) 1) && (trOrig == trConj)) = True
 prfNonAbelianWilsonLoopInvariance = Refl
+
+||| `QTT 0` proof that coupled `Fin 2` Dihedron blocks generate the quaternion algebra
+||| `i^2 = j^2 = k^2 = -I_4`, `i * j = k` via `kroneckerNested`.
+public export
+0 prfQuaternionTensorAlgebra :
+  (let gi   = FinScPhysics.GaugeSpin.quatUnitI
+       gj   = FinScPhysics.GaugeSpin.quatUnitJ
+       gk   = FinScPhysics.GaugeSpin.quatUnitK
+       iMat = blueMetric {n = 2}
+       negI = scaleM (MkBoxInt (-1)) (kroneckerNested iMat iMat)
+   in isCanonicalNestedBox gi &&
+      isAntisymNested gi &&
+      (nestedNodeCount gi == 4) &&
+      (composeNested gi gi == negI) &&
+      (composeNested gj gj == negI) &&
+      (composeNested gk gk == negI) &&
+      (composeNested gi gj == gk)) = True
+prfQuaternionTensorAlgebra = Refl
+
+||| `QTT 0` proof of non-commuting `2x2` boost Wigner-Thomas spinor precession (`[d1, d2] /= 0`)
+||| and `adjugate` determinant identity `d * adjugate d == det d * I`.
+public export
+0 prfSpinWignerThomasPrecession :
+  (let d1  = dihedron 3 0 0 (-1)
+       d2  = dihedron 2 0 1 0
+       p12 = composeNested d1 d2
+       p21 = composeNested d2 d1
+       t12 = lookupNestedBox (FS FZ) FZ p12 - lookupNestedBox FZ (FS FZ) p12
+       t21 = lookupNestedBox (FS FZ) FZ p21 - lookupNestedBox FZ (FS FZ) p21
+   in (t12 /= 0) &&
+      (t12 == negate t21) &&
+      (composeNested d1 (adjugate d1) == scaleM (det d1) (blueMetric {n = 2}))) = True
+prfSpinWignerThomasPrecession = Refl

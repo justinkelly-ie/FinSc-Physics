@@ -19,7 +19,7 @@ FinSc-Physics   (Layer 4: Algebraic Variational, Gauge-Spin & Conservation Laws)
 ## Modules
 
 - `FinScPhysics.Variational` — Discrete Euler–Lagrange residual, canonical Noether momentum, kick–drift–kick symplectic Verlet over `ZeroGroup`/`PureMultiset`, `O(log n)` symplectic nested-`Box` transfer evolution, `GohBound` trajectory action freeze-out, and sparse $N$D Klein–Gordon stencil recurrence.
-- `FinScPhysics.GaugeSpin` — Sparse Clifford/Dirac nested-`Box` algebra via `kroneckerNested`, chiral double-cover `chiralPairBox`, and non-Abelian lattice gauge Wilson-loop holonomy.
+- `FinScPhysics.GaugeSpin` — `2x2` Dihedron/spinor generators (`unitMatJ`, `dihedron`, `adjugate`) and `D (x) D` quaternion units (`quatUnitI/J/K`) as downstream `Fin 2` specializations of Layer 1–2 nested-`Box` algebra, sparse Clifford/Dirac `kroneckerNested` generators (`diracGamma0/1/2/5`), chiral double-cover `chiralPairBox`, and non-Abelian lattice gauge Wilson-loop holonomy.
 - `FinScPhysics.Conservation` — Reciprocal network Kirchhoff conservation (`[D_V, G]`, antisymmetric nested `Box`) and Joule dissipation, doubly-stochastic ("Magic") coarse-graining `composeNested` composition, ensemble chromogeometric coherence deficit, and `exp`-free homogenized Gibbs partition `Proportion`s.
 - `FinScPhysics` — Public Layer 4 re-export facade (`FinScBox`, `FinScSpace`, `FinScLens`, and all three `FinScPhysics.*` modules).
 
