@@ -55,13 +55,6 @@ public export
 ensembleGramBox : Foldable t => Ord k => t (Box BoxInt k) -> Box (Box BoxInt k) k
 ensembleGramBox = foldl (\acc, v => acc <+> (v >< v)) zeroM
 
-||| Sums `(Q_Blue, Q_Red, Q_Green)` across any `Foldable` ensemble of 2D vectors via `ensembleGramBox` and `<.>`.
-public export
-ensembleChromoTriad : Foldable t => t (Box BoxInt (Fin 2)) -> (BoxInt, BoxInt, BoxInt)
-ensembleChromoTriad vs =
-  let g = ensembleGramBox vs
-  in (g <.> blueMetric {n = 2}, g <.> redMetric {n = 2}, g <.> greenMetric2)
-
 ||| Minkowski / Cauchy-Schwarz ensemble coherence deficit:
 ||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) = 4 * det(sum v >< v) >= 0`.
 public export
