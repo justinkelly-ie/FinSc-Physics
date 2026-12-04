@@ -7,77 +7,74 @@ import FinScLens
 %default total
 
 --------------------------------------------------------------------------------
--- 1. RECIPROCAL NETWORK KIRCHHOFF CONSERVATION ([D_V, G] -> AntisymForm)
+-- 1. RECIPROCAL NETWORK KIRCHHOFF CONSERVATION ([D_V, G] -> Antisymmetric Nested Box)
 --------------------------------------------------------------------------------
 
-||| Antisymmetric edge-current `Maxel` `I_{pq} = G_{pq} (V_p - V_q)` computed directly
-||| from the commutator `[diag(V), G]` over any symmetric conductance `G : Maxel c k k SymForm`.
+||| Antisymmetric edge-current nested `Box` `I_{pq} = G_{pq} (V_p - V_q)` computed directly
+||| from the commutator `[diag(V), G]` over any symmetric conductance `G : Box (Box c k) k`.
 public export
-edgeCurrentMaxel :
+edgeCurrentBox :
   Ord k =>
   MultisetWeight c =>
-  Maxel c k k SymForm ->
+  Box (Box c k) k ->
   Box c k ->
-  Maxel c k k AntisymForm
-edgeCurrentMaxel g v =
-  let gGen = toGeneralMaxel g
-      dV   = toGeneralMaxel (diagEmbedMaxel v)
-  in toAntisymMaxel (commutatorMaxel dV gGen)
+  Box (Box c k) k
+edgeCurrentBox g v = commutatorNested (diagEmbedNested v) g
 
-||| Nodal net currents `I_p = sum_q I_{pq}` obtained by contracting the right index of `edgeCurrentMaxel`.
-||| Since `AntisymForm` enforces `I_{qp} = -I_{pq}`, `totalMassBox (nodalCurrents g v) == 0` holds identically.
+||| Nodal net currents `I_p = sum_q I_{pq}` obtained by contracting the right index of `edgeCurrentBox`.
+||| Since `edgeCurrentBox` is antisymmetric (`I_{qp} = -I_{pq}`), `totalMassBox (nodalCurrents g v) == 0` holds identically.
 public export
-nodalCurrents : Ord k => MultisetWeight c => Maxel c k k SymForm -> Box c k -> Box c k
-nodalCurrents g v = contractRMaxel (edgeCurrentMaxel g v)
+nodalCurrents : Ord k => MultisetWeight c => Box (Box c k) k -> Box c k -> Box c k
+nodalCurrents g v = contractRNested (edgeCurrentBox g v)
 
 ||| Total Joule dissipation `V^T I = sum_{p < q} G_{pq} (V_p - V_q)^2` across the network.
 public export
-networkDissipation : Ord k => MultisetWeight c => Maxel c k k SymForm -> Box c k -> c
+networkDissipation : Ord k => MultisetWeight c => Box (Box c k) k -> Box c k -> c
 networkDissipation g v = v <.> nodalCurrents g v
 
 --------------------------------------------------------------------------------
--- 2. DOUBLY-STOCHASTIC ("MAGIC") COARSE-GRAINING MAXELS
+-- 2. DOUBLY-STOCHASTIC ("MAGIC") COARSE-GRAINING OPERATORS
 --------------------------------------------------------------------------------
 
 ||| Sterling predicate certifying a non-negative doubly-stochastic ("Magic") kernel `m`
 ||| with uniform row and column sums equal to `sigma > 0` across domain `dom`.
 public export
-isMagicMaxelOn : {0 d : Type} -> MultisetWeight d => Ord k => Box d k -> BoxInt -> Maxel BoxInt k k GeneralForm -> Bool
-isMagicMaxelOn dom sigma m =
+isMagicBoxOn : {0 d : Type} -> MultisetWeight d => Ord k => Box d k -> BoxInt -> Box (Box BoxInt k) k -> Bool
+isMagicBoxOn dom sigma m =
   sigma > 0 &&
-  allMaxel (\_, w => w >= 0) m &&
+  allNestedBox (\_, _, w => w >= 0) m &&
   let target = scaleM sigma (supportBox dom)
-  in contractRMaxel m == target && contractLMaxel m == target
+  in contractRNested m == target && contractLNested m == target
 
 --------------------------------------------------------------------------------
 -- 3. ENSEMBLE COHERENCE DEFICIT & EXP-FREE GIBBS PARTITION PROPORTIONS
 --------------------------------------------------------------------------------
 
-||| Accumulates the half-stored symmetric ensemble Gram `Maxel` `sum_{v in vs} (v >< v)` over any `Ord k`.
+||| Accumulates the symmetric ensemble Gram nested `Box` `sum_{v in vs} (v >< v)` over any `Ord k`.
 public export
-ensembleGramMaxel : Foldable t => Ord k => t (Box BoxInt k) -> Maxel BoxInt k k SymForm
-ensembleGramMaxel = foldl (\acc, v => acc <+> toSymMaxel (MkMaxel (v >< v))) emptyMaxel
+ensembleGramBox : Foldable t => Ord k => t (Box BoxInt k) -> Box (Box BoxInt k) k
+ensembleGramBox = foldl (\acc, v => acc <+> (v >< v)) zeroM
 
-||| Sums `(Q_Blue, Q_Red, Q_Green)` across any `Foldable` ensemble of 2D vectors via `ensembleGramMaxel` and `<.>`.
+||| Sums `(Q_Blue, Q_Red, Q_Green)` across any `Foldable` ensemble of 2D vectors via `ensembleGramBox` and `<.>`.
 public export
 ensembleChromoTriad : Foldable t => t (Box BoxInt (Fin 2)) -> (BoxInt, BoxInt, BoxInt)
 ensembleChromoTriad vs =
-  let g = ensembleGramMaxel vs
+  let g = ensembleGramBox vs
   in (g <.> blueMetric {n = 2}, g <.> redMetric {n = 2}, g <.> greenMetric2)
 
 ||| Minkowski / Cauchy-Schwarz ensemble coherence deficit:
 ||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) = 4 * det(sum v >< v) >= 0`.
 public export
 ensembleCoherenceDeficit : Foldable t => t (Box BoxInt (Fin 2)) -> BoxInt
-ensembleCoherenceDeficit = (4 *) . detMaxel2 . ensembleGramMaxel
+ensembleCoherenceDeficit = (4 *) . detBox2 . ensembleGramBox
 
 ||| Exact rational coherence share `((sum Q_Red)^2 + (sum Q_Green)^2) / (sum Q_Blue)^2` in `[0, 1]`.
 public export
 ensembleCoherenceShare : Foldable t => t (Box BoxInt (Fin 2)) -> Proportion
 ensembleCoherenceShare vs =
-  let g   = ensembleGramMaxel vs
+  let g   = ensembleGramBox vs
       b2  = sq (g <.> blueMetric {n = 2})
-      def = 4 * detMaxel2 g
+      def = 4 * detBox2 g
   in safeAffineProp (b2 - def) b2
 
 ||| Highest degree `eMax` of a univariate `PureMultiset` energy polynomial (`polyLeadTerm`).
@@ -122,13 +119,11 @@ homogPolyLens deg num den = zoomedPureLens emptyHMSet emptyHMSet (\m => evalHomo
 --------------------------------------------------------------------------------
 
 ||| `QTT 0` proof verifying Kirchhoff current conservation (`sum I == 0`), exact nodal
-||| currents `(18, -1, -17)`, and positive Joule dissipation (`141`) on a `SymForm` network.
+||| currents `(18, -1, -17)`, and positive Joule dissipation (`141`) on a symmetric network.
 public export
 0 prfKirchhoffAndDissipation :
-  (let gNet : Maxel BoxInt (Fin 3) (Fin 3) SymForm
-       gNet = setMaxelEdge FZ (FS FZ) 2 $
-              setMaxelEdge FZ (FS (FS FZ)) 1 $
-              singletonMaxelEdge (FS FZ) (FS (FS FZ)) 3
+  (let gNet : Box (Box BoxInt (Fin 3)) (Fin 3)
+       gNet = fromListSymNested [(FZ, FS FZ, MkBoxInt 2), (FZ, FS (FS FZ), MkBoxInt 1), (FS FZ, FS (FS FZ), MkBoxInt 3)]
        vVec = vec3Box 10 5 2
        cur  = FinScPhysics.Conservation.nodalCurrents gNet vVec
    in (totalMassBox cur == 0) &&
@@ -136,34 +131,34 @@ public export
       (FinScPhysics.Conservation.networkDissipation gNet vVec == 141)) = True
 prfKirchhoffAndDissipation = Refl
 
-||| `QTT 0` proof verifying closure of `isMagicMaxelOn` under `composeMaxel` (`4 * 3 = 12`)
+||| `QTT 0` proof verifying closure of `isMagicBoxOn` under `composeNested` (`4 * 3 = 12`)
 ||| and exact total-mass scaling `12 * totalMassBox v`.
 public export
-0 prfMagicMaxelScaleComposition :
+0 prfMagicBoxScaleComposition :
   (let dom : Box BoxInt (Fin 4)
        dom = tabulateFinBox (\_ => 1)
-       m1 : Maxel BoxInt (Fin 4) (Fin 4) GeneralForm
-       m1 = fromListMaxel
+       m1 : Box (Box BoxInt (Fin 4)) (Fin 4)
+       m1 = fromListNestedBox
               [ (FZ, FZ, 1), (FZ, FS FZ, 2), (FZ, FS (FS (FS FZ)), 1)
               , (FS FZ, FZ, 2), (FS FZ, FS (FS FZ), 1), (FS FZ, FS (FS (FS FZ)), 1)
               , (FS (FS FZ), FS FZ, 1), (FS (FS FZ), FS (FS FZ), 2), (FS (FS FZ), FS (FS (FS FZ)), 1)
               , (FS (FS (FS FZ)), FZ, 1), (FS (FS (FS FZ)), FS FZ, 1)
               , (FS (FS (FS FZ)), FS (FS FZ), 1), (FS (FS (FS FZ)), FS (FS (FS FZ)), 1)
               ]
-       m2 : Maxel BoxInt (Fin 4) (Fin 4) GeneralForm
-       m2 = fromListMaxel
+       m2 : Box (Box BoxInt (Fin 4)) (Fin 4)
+       m2 = fromListNestedBox
               [ (FZ, FZ, 2), (FZ, FS FZ, 1)
               , (FS FZ, FS FZ, 2), (FS FZ, FS (FS FZ), 1)
               , (FS (FS FZ), FS (FS FZ), 2), (FS (FS FZ), FS (FS (FS FZ)), 1)
               , (FS (FS (FS FZ)), FZ, 1), (FS (FS (FS FZ)), FS (FS (FS FZ)), 2)
               ]
-       m12 = composeMaxel m2 m1
+       m12 = composeNested m2 m1
        vIn = tabulateFinBox (\i => the BoxInt (cast (finToNat i + 1)))
-   in FinScPhysics.Conservation.isMagicMaxelOn dom 4 m1 &&
-      FinScPhysics.Conservation.isMagicMaxelOn dom 3 m2 &&
-      FinScPhysics.Conservation.isMagicMaxelOn dom 12 m12 &&
-      (totalMassBox (actMaxelR m12 vIn) == 12 * totalMassBox vIn)) = True
-prfMagicMaxelScaleComposition = Refl
+   in FinScPhysics.Conservation.isMagicBoxOn dom 4 m1 &&
+      FinScPhysics.Conservation.isMagicBoxOn dom 3 m2 &&
+      FinScPhysics.Conservation.isMagicBoxOn dom 12 m12 &&
+      (totalMassBox (actNestedR m12 vIn) == 12 * totalMassBox vIn)) = True
+prfMagicBoxScaleComposition = Refl
 
 ||| `QTT 0` proof verifying zero-temperature ground-state condensation (`q = 0 : 1`),
 ||| infinite-temperature degeneracy share (`q = 1 : 1`), and finite-fugacity sum `== (1 : 1)`.

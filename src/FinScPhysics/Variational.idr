@@ -11,14 +11,14 @@ import FinScSpace
 
 ||| Second-order central difference: `q_{t+1} - 2 q_t + q_{t-1}`.
 public export
-discreteAccel : MultisetAlgebra c a => a -> a -> a -> a
+discreteAccel : ZeroGroup a => a -> a -> a -> a
 discreteAccel qPrev qCurr qNext =
-  subM (addM qNext qPrev) (scaleM (addWeight oneWeight oneWeight) qCurr)
+  subM (addM qNext qPrev) (addM qCurr qCurr)
 
 ||| Canonical discrete momentum `p = g * (q_1 - q_0)` under symmetric metric `g`.
 public export
-canonicalMomentum : Ord k => Maxel BoxInt k k SymForm -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
-canonicalMomentum g q0 q1 = actMaxelR g (subM q1 q0)
+canonicalMomentum : Ord k => Box (Box BoxInt k) k -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
+canonicalMomentum g q0 q1 = actNestedR g (subM q1 q0)
 
 ||| Evaluates a univariate `PureMultiset` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
 public export
@@ -27,12 +27,12 @@ polyPotBox pot = totalMassBox . mapPruneBox (evalPolyHMSetAt pot)
 
 ||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `PureMultiset` potential `pot`.
 public export
-stepLagrangian : Ord k => Maxel BoxInt k k SymForm -> PureMultiset -> (q0, q1 : Box BoxInt k) -> BoxInt
+stepLagrangian : Ord k => Box (Box BoxInt k) k -> PureMultiset -> (q0, q1 : Box BoxInt k) -> BoxInt
 stepLagrangian g pot q0 q1 = metricQuadrance g (subM q1 q0) - polyPotBox pot q0
 
 ||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list for `PureMultiset` potential `pot`.
 public export
-trajectoryAction : Ord k => Maxel BoxInt k k SymForm -> PureMultiset -> List (Box BoxInt k) -> BoxInt
+trajectoryAction : Ord k => Box (Box BoxInt k) k -> PureMultiset -> List (Box BoxInt k) -> BoxInt
 trajectoryAction _ _   []               = 0
 trajectoryAction _ _   [_]              = 0
 trajectoryAction g pot (q0 :: q1 :: qs) = stepLagrangian g pot q0 q1 + trajectoryAction g pot (q1 :: qs)
@@ -46,12 +46,12 @@ polyGradBox pot = mapPruneBox (evalPolyHMSetAt (derivePolyHMSet pot))
 public export
 eulerLagrangeResidual :
   Ord k =>
-  Maxel BoxInt k k SymForm ->
+  Box (Box BoxInt k) k ->
   PureMultiset ->
   (qPrev, qCurr, qNext : Box BoxInt k) ->
   Box BoxInt k
 eulerLagrangeResidual g pot qPrev qCurr qNext =
-  actMaxelR g (discreteAccel qPrev qCurr qNext) <+> polyGradBox pot qCurr
+  actNestedR g (discreteAccel qPrev qCurr qNext) <+> polyGradBox pot qCurr
 
 ||| Freezes an ongoing action `TimeStream` under a `GohBound` into a static `SolidifiedStream`.
 public export
@@ -65,12 +65,12 @@ freezeTrajectoryAction :
 freezeTrajectoryAction yBound sBudget = freezeTimeStreamWith 0 yBound sBudget (+) 0
 
 --------------------------------------------------------------------------------
--- 2. EXACT INTEGER SYMPLECTIC VERLET & O(log n) TRANSFER MAXEL
+-- 2. EXACT INTEGER SYMPLECTIC VERLET & O(log n) NESTED TRANSFER OPERATOR
 --------------------------------------------------------------------------------
 
 ||| Involution reversing canonical momentum `(q, p) -> (q, -p)` for time-reversal checks.
 public export
-flipPhaseMomentum : MultisetAlgebra c a => (a, a) -> (a, a)
+flipPhaseMomentum : ZeroGroup a => (a, a) -> (a, a)
 flipPhaseMomentum (q, p) = (q, negM p)
 
 ||| Exact integer kick-drift-kick symplectic Verlet step derived from `PureMultiset` potential `pot`:
@@ -89,26 +89,26 @@ public export
 symplecticVerletSteps : Ord k => Nat -> PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 symplecticVerletSteps steps pot = iterateN steps (symplecticVerletStep pot)
 
-||| Block-structured N-DOF symplectic harmonic transfer `Maxel` over `(Fin 2, k)` for domain
-||| `dom : Box d k` and symmetric stiffness `kStiff : Maxel BoxInt k k SymForm`:
-||| `[[I_k, dt * I_k], [-dt * K, I_k - dt^2 * K]]` (`kroneckerMaxel` composition).
+||| Block-structured N-DOF symplectic harmonic transfer `Box` over `(Fin 2, k)` for domain
+||| `dom : Box d k` and symmetric stiffness `kStiff : Box (Box BoxInt k) k`:
+||| `[[I_k, dt * I_k], [-dt * K, I_k - dt^2 * K]]` (`kroneckerNested` composition).
 public export
-symplecticTransferMaxel :
+symplecticTransferBox :
   {0 d : Type} ->
   MultisetWeight d =>
   Ord k =>
   Box d k ->
   (dt : BoxInt) ->
-  Maxel BoxInt k k SymForm ->
-  Maxel BoxInt (Fin 2, k) (Fin 2, k) GeneralForm
-symplecticTransferMaxel dom dt kStiff =
-  let idK = toGeneralMaxel (idMaxelOn dom)
-      kG  = toGeneralMaxel kStiff
-  in kroneckerMaxel (fromListMaxel [(FZ, FZ, 1), (FZ, FS FZ, dt)]) idK <+>
-     kroneckerMaxel (singletonMaxelEdge (FS FZ) (FS FZ) 1) idK <+>
-     kroneckerMaxel (fromListMaxel [(FS FZ, FZ, negate dt), (FS FZ, FS FZ, negate (dt * dt))]) kG
+  Box (Box BoxInt k) k ->
+  Box (Box BoxInt (Fin 2, k)) (Fin 2, k)
+symplecticTransferBox dom dt kStiff =
+  let idK : Box (Box BoxInt k) k
+      idK = idNestedOn dom
+  in kroneckerNested (fromListNestedBox [(FZ, FZ, MkBoxInt 1), (FZ, FS FZ, dt)]) idK <+>
+     kroneckerNested (singletonNestedBox (FS FZ) (FS FZ) (MkBoxInt 1)) idK <+>
+     kroneckerNested (fromListNestedBox [(FS FZ, FZ, negate dt), (FS FZ, FS FZ, negate (dt * dt))]) kStiff
 
-||| Evolves `(q0, p0) : Box BoxInt (Fin 2, k)` in `O(log steps)` via repeated squaring of `symplecticTransferMaxel`.
+||| Evolves `(q0, p0) : Box BoxInt (Fin 2, k)` in `O(log steps)` via repeated squaring of `symplecticTransferBox`.
 public export
 evolveSymplecticTransfer :
   {0 d : Type} ->
@@ -117,12 +117,12 @@ evolveSymplecticTransfer :
   Nat ->
   Box d k ->
   (dt : BoxInt) ->
-  Maxel BoxInt k k SymForm ->
+  Box (Box BoxInt k) k ->
   Box BoxInt (Fin 2, k) ->
   Box BoxInt (Fin 2, k)
 evolveSymplecticTransfer steps dom dt kStiff qp0 =
-  let idFull = kroneckerMaxel (toGeneralMaxel (blueMetric {n = 2})) (toGeneralMaxel (idMaxelOn dom))
-  in actMaxelR (powWith idFull composeMaxel (symplecticTransferMaxel dom dt kStiff) steps) qp0
+  let idFull = kroneckerNested (blueMetric {n = 2}) (the (Box (Box BoxInt k) k) (idNestedOn dom))
+  in actNestedR (powWith idFull composeNested (symplecticTransferBox dom dt kStiff) steps) qp0
 
 --------------------------------------------------------------------------------
 -- 3. SPARSE ND KLEIN-GORDON / WAVE STENCIL RECURRENCE
@@ -160,17 +160,17 @@ public export
 prfDiscreteAccelTelescopesUniversal = Refl
 
 ||| Universal `QTT 0` proof in `Z[dt, k]` that `det(T(dt, k)) == 1`,
-||| paired with composition preservation (`det(T(2, 3)^2) == 1`) on `symplecticTransferMaxel`.
+||| paired with composition preservation (`det(T(2, 3)^2) == 1`) on `symplecticTransferBox`.
 public export
 0 prfSymplecticTransferDetOneUniversal :
   (let dt  = polyVar {n = 2} FZ
        k   = polyVar {n = 2} (FS FZ)
        d0  = (fromInteger 1 * (fromInteger 1 - k * dt * dt)) - (dt * negate (k * dt))
        dom = singletonBox (the (Fin 1) FZ) (MkBoxInt 1)
-       m1  = FinScPhysics.Variational.symplecticTransferMaxel dom 2 (singletonMaxelEdge FZ FZ 3)
-       m2  = composeMaxel m1 m1
-       det2 = lookupMaxel (FZ, FZ) (FZ, FZ) m2 * lookupMaxel (FS FZ, FZ) (FS FZ, FZ) m2 -
-              lookupMaxel (FZ, FZ) (FS FZ, FZ) m2 * lookupMaxel (FS FZ, FZ) (FZ, FZ) m2
+       m1  = FinScPhysics.Variational.symplecticTransferBox dom 2 (singletonNestedBox FZ FZ (MkBoxInt 3))
+       m2  = composeNested m1 m1
+       det2 = lookupNestedBox (FZ, FZ) (FZ, FZ) m2 * lookupNestedBox (FS FZ, FZ) (FS FZ, FZ) m2 -
+              lookupNestedBox (FZ, FZ) (FS FZ, FZ) m2 * lookupNestedBox (FS FZ, FZ) (FZ, FZ) m2
    in (d0 == fromInteger 1) && (det2 == 1)) = True
 prfSymplecticTransferDetOneUniversal = Refl
 
