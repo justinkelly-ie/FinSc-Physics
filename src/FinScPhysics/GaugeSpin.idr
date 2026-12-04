@@ -13,11 +13,11 @@ import FinScSpace
 ||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
 public export
 diracId4, diracGamma0, diracGamma1, diracGamma2, diracGamma5 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-diracId4    = kroneckerNested unitMatI2 unitMatI2
-diracGamma0 = kroneckerNested unitMatR  unitMatI2
-diracGamma1 = kroneckerNested (negM unitMatJ) unitMatR
-diracGamma2 = kroneckerNested (negM unitMatJ) unitMatS
-diracGamma5 = kroneckerNested unitMatS  unitMatI2
+diracId4    = kroneckerNested (blueMetric {n = 2}) (blueMetric {n = 2})
+diracGamma0 = kroneckerNested greenMetric blueMetric
+diracGamma1 = kroneckerNested (negM unitMatJ) greenMetric
+diracGamma2 = kroneckerNested (negM unitMatJ) redMetric
+diracGamma5 = kroneckerNested redMetric blueMetric
 
 ||| Block-diagonal chiral double-cover pairing of `m` (`L`) with `transposeNested (adj m)` (`R`) over any `Ord k`.
 public export
@@ -66,16 +66,16 @@ public export
       (anticommuteNested g0 g1 == BoxLeaf)) = True
 prfCliffordDiracAlgebra = Refl
 
-||| `QTT 0` proof that `chiralPairBox adjugateBox2` scales `diracScalarPairing` by `detBox2 d`.
+||| `QTT 0` proof that `chiralPairBox adjugate` scales `diracScalarPairing` by `det d`.
 public export
 0 prfChiralSpinorLorentzInvariant :
-  (let d1   = dihedron2 3 0 0 (-1)
-       m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugateBox2 d1
+  (let d1   = dihedron 3 0 0 (-1)
+       m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugate d1
        psi  = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
                           , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
        psi' = actNestedR m1 psi
    in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
-      detBox2 d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
+      det d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
 prfChiralSpinorLorentzInvariant = Refl
 
 ||| `QTT 0` proof of Aharonov-Bohm pi-flux on `composePathNested` and single-vertex

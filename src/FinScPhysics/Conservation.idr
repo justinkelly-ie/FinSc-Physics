@@ -55,20 +55,26 @@ public export
 ensembleGramBox : Foldable t => Ord k => t (Box BoxInt k) -> Box (Box BoxInt k) k
 ensembleGramBox = foldl (\acc, v => acc <+> (v >< v)) zeroM
 
-||| Minkowski / Cauchy-Schwarz ensemble coherence deficit:
-||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) = 4 * det(sum v >< v) >= 0`.
+||| Coordinate-free Gram coherence deficit `2 * (tr(G)^2 - G <.> G) = 4 * sum_{i < j} (G_ii G_jj - G_ij^2) >= 0`.
 public export
-ensembleCoherenceDeficit : Foldable t => t (Box BoxInt (Fin 2)) -> BoxInt
-ensembleCoherenceDeficit = (4 *) . detBox2 . ensembleGramBox
+gramCoherenceDeficit : Ord k => Box (Box BoxInt k) k -> BoxInt
+gramCoherenceDeficit g =
+  let tr = traceNested g
+  in 2 * (sq tr - (g <.> g))
+
+||| Minkowski / Cauchy-Schwarz ensemble coherence deficit:
+||| `(sum Q_Blue)^2 - ((sum Q_Red)^2 + (sum Q_Green)^2) = 2 * (tr(G)^2 - G <.> G) >= 0`.
+public export
+ensembleCoherenceDeficit : Foldable t => Ord k => t (Box BoxInt k) -> BoxInt
+ensembleCoherenceDeficit = gramCoherenceDeficit . ensembleGramBox
 
 ||| Exact rational coherence share `((sum Q_Red)^2 + (sum Q_Green)^2) / (sum Q_Blue)^2` in `[0, 1]`.
 public export
-ensembleCoherenceShare : Foldable t => t (Box BoxInt (Fin 2)) -> Proportion
+ensembleCoherenceShare : Foldable t => Ord k => t (Box BoxInt k) -> Proportion
 ensembleCoherenceShare vs =
-  let g   = ensembleGramBox vs
-      b2  = sq (g <.> blueMetric {n = 2})
-      def = 4 * detBox2 g
-  in safeAffineProp (b2 - def) b2
+  let g  = ensembleGramBox vs
+      b2 = sq (traceNested g)
+  in safeAffineProp (b2 - gramCoherenceDeficit g) b2
 
 ||| Highest degree `eMax` of a univariate `PureMultiset` energy polynomial (`polyLeadTerm`).
 public export
@@ -117,10 +123,11 @@ public export
 0 prfKirchhoffAndDissipation :
   (let gNet : Box (Box BoxInt (Fin 3)) (Fin 3)
        gNet = fromListSymNested [(FZ, FS FZ, MkBoxInt 2), (FZ, FS (FS FZ), MkBoxInt 1), (FS FZ, FS (FS FZ), MkBoxInt 3)]
-       vVec = vec3Box 10 5 2
+       vVec : Box BoxInt (Fin 3)
+       vVec = fromSeqBox [10, 5, 2]
        cur  = FinScPhysics.Conservation.nodalCurrents gNet vVec
    in (totalMassBox cur == 0) &&
-      (cur == vec3Box 18 (-1) (-17)) &&
+      (cur == fromSeqBox [18, -1, -17]) &&
       (FinScPhysics.Conservation.networkDissipation gNet vVec == 141)) = True
 prfKirchhoffAndDissipation = Refl
 

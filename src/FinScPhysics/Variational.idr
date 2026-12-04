@@ -168,9 +168,7 @@ public export
        dom = singletonBox (the (Fin 1) FZ) (MkBoxInt 1)
        m1  = FinScPhysics.Variational.symplecticTransferBox dom 2 (singletonNestedBox FZ FZ (MkBoxInt 3))
        m2  = composeNested m1 m1
-       det2 = lookupNestedBox (FZ, FZ) (FZ, FZ) m2 * lookupNestedBox (FS FZ, FZ) (FS FZ, FZ) m2 -
-              lookupNestedBox (FZ, FZ) (FS FZ, FZ) m2 * lookupNestedBox (FS FZ, FZ) (FZ, FZ) m2
-   in (d0 == fromInteger 1) && (det2 == 1)) = True
+   in (d0 == fromInteger 1) && (detOn [(FZ, FZ), (FS FZ, FZ)] m2 == 1)) = True
 prfSymplecticTransferDetOneUniversal = Refl
 
 ||| `QTT 0` proof of 1D Huygens light-cone splitting (`mSq = 0`) and exact 1-step time-reversal (`mSq = 3`).
