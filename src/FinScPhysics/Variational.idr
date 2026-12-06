@@ -30,12 +30,18 @@ public export
 stepLagrangian : Ord k => Box (Box BoxInt k) k -> (RecBox BoxInt) -> (q0, q1 : Box BoxInt k) -> BoxInt
 stepLagrangian g pot q0 q1 = metricQuadrance g (subM q1 q0) - polyPotBox pot q0
 
-||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list for `(RecBox BoxInt)` potential `pot`.
+||| Discrete action sum `S = sum_{t = 0 .. n-2} L(q_t, q_{t+1})` over a finite trajectory `Box (Box BoxInt k) (Fin n)`.
 public export
-trajectoryAction : Ord k => Box (Box BoxInt k) k -> (RecBox BoxInt) -> List (Box BoxInt k) -> BoxInt
-trajectoryAction _ _   []               = 0
-trajectoryAction _ _   [_]              = 0
-trajectoryAction g pot (q0 :: q1 :: qs) = stepLagrangian g pot q0 q1 + trajectoryAction g pot (q1 :: qs)
+trajectoryAction : {n : Nat} -> Ord k => Box (Box BoxInt k) k -> RecBox BoxInt -> Box (Box BoxInt k) (Fin n) -> BoxInt
+trajectoryAction {n = Z}         _ _   _    = 0
+trajectoryAction {n = S Z}       _ _   _    = 0
+trajectoryAction {n = S (S rem)} g pot traj = go rem id 0
+  where
+    go : (m : Nat) -> (Fin (S (S m)) -> Fin (S (S rem))) -> BoxInt -> BoxInt
+    go Z     inj acc = acc + stepLagrangian g pot (lookupBox (inj FZ) traj) (lookupBox (inj (FS FZ)) traj)
+    go (S s) inj acc =
+      let stepL = stepLagrangian g pot (lookupBox (inj FZ) traj) (lookupBox (inj (FS FZ)) traj)
+      in go s (inj . FS) (acc + stepL)
 
 ||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `(RecBox BoxInt)` potential `pot`.
 public export

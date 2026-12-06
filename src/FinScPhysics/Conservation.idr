@@ -76,22 +76,11 @@ ensembleCoherenceShare vs =
       b2 = sq (traceNested g)
   in safeAffineProp (b2 - gramCoherenceDeficit g) b2
 
-||| Highest degree `eMax` of a univariate `(RecBox BoxInt)` energy polynomial (`polyLeadTerm`).
-public export
-maxPolyDegree : (RecBox BoxInt) -> Nat
-maxPolyDegree = maybe 0 fst . polyLeadTerm
-
-||| Homogenized finite partition polynomial `Z(num, den) = sum_e w_e * num^e * den^(eMax - e)`.
-public export
-partitionHomog : (RecBox BoxInt) -> Proportion -> BoxInt
-partitionHomog spec q =
-  evalHomogPoly (maxPolyDegree spec) spec q.propNum q.propDen
-
 ||| Homogenized partition ratio `evalHomogPoly(numPoly) / evalHomogPoly(spec)` at fugacity `q`.
 public export
 homogPolyShare : (RecBox BoxInt) -> Proportion -> (RecBox BoxInt) -> Proportion
 homogPolyShare spec q numPoly =
-  let eMax = maxPolyDegree spec
+  let eMax = polyDegree spec
   in safeAffineProp (evalHomogPoly eMax numPoly q.propNum q.propDen)
                     (evalHomogPoly eMax spec q.propNum q.propDen)
 
@@ -110,7 +99,7 @@ meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePoly spec)
 
 ||| Passive `ExternalLens` evaluating `evalHomogPoly deg m num den` without mutating `m`.
 public export
-homogPolyLens : (deg : Nat) -> (num, den : BoxInt) -> ExternalLens (RecBox BoxInt) BoxInt
+homogPolyLens : (deg : Nat) -> (num, den : BoxInt) -> ExternalLens BoxInt (RecBox BoxInt) BoxInt
 homogPolyLens deg num den = zoomedRecBoxLens emptyRecBox emptyRecBox (\m => evalHomogPoly deg m num den)
 
 --------------------------------------------------------------------------------
