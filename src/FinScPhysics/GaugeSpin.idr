@@ -107,7 +107,7 @@ prfChiralSpinorLorentzInvariant = Refl
 ||| pure nested-`Box` gauge conjugation (`g = I_4 + J`, `[I, J] /= 0`) preserving `wilsonSignedTraceBoxProp`.
 public export
 0 prfNonAbelianWilsonLoopInvariance :
-  (let w0     = composePathNested (\_, _ => quatUnitI) (the (Fin 2) FZ) [FS FZ] FZ
+  (let w0     = composePathNested {m = 1} (\_, _ => quatUnitI) (the (Fin 3 -> Fin 2) (\case FZ => FZ; FS FZ => FS FZ; FS (FS _) => FZ))
        g0     = FinScPhysics.GaugeSpin.quatBox 1 0 1 0
        wConj  = composeNested g0 (composeNested w0 (transposeNested g0))
        trOrig = wilsonSignedTraceBoxProp 4 transposeNested w0
