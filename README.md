@@ -1,3 +1,7 @@
+---
+title: FinSc-Physics README
+---
+
 # FinSc-Physics
 
 **Layer 4 algebraic physics library built directly on `FinSc-Box`, `FinSc-Space`, and `FinSc-Lens` — zero new bespoke data/record types, zero floating-point arithmetic, and zero Category Theory wrappers.**
@@ -27,12 +31,12 @@ FinSc-Physics   (Layer 4: Algebraic Variational, Gauge-Spin & Conservation Laws)
 
 ```bash
 # Build and install Layer 4
-idris2 --build FinSc-Physics.ipkg
-idris2 --install FinSc-Physics.ipkg
+idris2 --build finsc-physics.ipkg
+idris2 --install finsc-physics.ipkg
 
 # Run the Layer 4 literate verification suite
 cd ../FinSc-Physics-Wiki
-idris2 --build FinSc-Physics-Wiki.ipkg
+idris2 --build finsc-physics-wiki.ipkg
 ./build/exec/finsc-physics-wiki
 ```
 
