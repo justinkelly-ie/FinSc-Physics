@@ -76,42 +76,42 @@ ensembleCoherenceShare vs =
       b2 = sq (traceNested g)
   in safeAffineProp (b2 - gramCoherenceDeficit g) b2
 
-||| Highest degree `eMax` of a univariate `PureMultiset` energy polynomial (`polyLeadTerm`).
+||| Highest degree `eMax` of a univariate `(RecBox BoxInt)` energy polynomial (`polyLeadTerm`).
 public export
-maxPolyDegree : PureMultiset -> Nat
+maxPolyDegree : (RecBox BoxInt) -> Nat
 maxPolyDegree = maybe 0 fst . polyLeadTerm
 
 ||| Homogenized finite partition polynomial `Z(num, den) = sum_e w_e * num^e * den^(eMax - e)`.
 public export
-partitionHomog : PureMultiset -> Proportion -> BoxInt
+partitionHomog : (RecBox BoxInt) -> Proportion -> BoxInt
 partitionHomog spec q =
-  evalHomogPolyHMSet (maxPolyDegree spec) spec q.propNum q.propDen
+  evalHomogPoly (maxPolyDegree spec) spec q.propNum q.propDen
 
-||| Homogenized partition ratio `evalHomogPolyHMSet(numPoly) / evalHomogPolyHMSet(spec)` at fugacity `q`.
+||| Homogenized partition ratio `evalHomogPoly(numPoly) / evalHomogPoly(spec)` at fugacity `q`.
 public export
-homogPolyShare : PureMultiset -> Proportion -> PureMultiset -> Proportion
+homogPolyShare : (RecBox BoxInt) -> Proportion -> (RecBox BoxInt) -> Proportion
 homogPolyShare spec q numPoly =
   let eMax = maxPolyDegree spec
-  in safeAffineProp (evalHomogPolyHMSet eMax numPoly q.propNum q.propDen)
-                    (evalHomogPolyHMSet eMax spec q.propNum q.propDen)
+  in safeAffineProp (evalHomogPoly eMax numPoly q.propNum q.propDen)
+                    (evalHomogPoly eMax spec q.propNum q.propDen)
 
 ||| Exact rational Gibbs occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
 public export
-gibbsLevelShare : PureMultiset -> Proportion -> Nat -> Proportion
+gibbsLevelShare : (RecBox BoxInt) -> Proportion -> Nat -> Proportion
 gibbsLevelShare spec q e =
-  let k = scalarKeyHMSet (cast e)
-  in homogPolyShare spec q (singletonHMSet k (lookupKeyHMSet k spec))
+  let k = scalarKeyRecBox (cast e)
+  in homogPolyShare spec q (singletonRecBox k (lookupRecBox k spec))
 
-||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : PureMultiset` at fugacity `q`
-||| via algebraic differentiation `x * dZ/dx` (`derivePolyHMSet`).
+||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : (RecBox BoxInt)` at fugacity `q`
+||| via algebraic differentiation `x * dZ/dx` (`derivePoly`).
 public export
-meanEnergyProp : PureMultiset -> Proportion -> Proportion
-meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePolyHMSet spec)
+meanEnergyProp : (RecBox BoxInt) -> Proportion -> Proportion
+meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePoly spec)
 
-||| Passive `ExternalLens` evaluating `evalHomogPolyHMSet deg m num den` without mutating `m`.
+||| Passive `ExternalLens` evaluating `evalHomogPoly deg m num den` without mutating `m`.
 public export
-homogPolyLens : (deg : Nat) -> (num, den : BoxInt) -> ExternalLens PureMultiset BoxInt
-homogPolyLens deg num den = zoomedPureLens emptyHMSet emptyHMSet (\m => evalHomogPolyHMSet deg m num den)
+homogPolyLens : (deg : Nat) -> (num, den : BoxInt) -> ExternalLens (RecBox BoxInt) BoxInt
+homogPolyLens deg num den = zoomedRecBoxLens emptyRecBox emptyRecBox (\m => evalHomogPoly deg m num den)
 
 --------------------------------------------------------------------------------
 -- 4. COMPILE-TIME `QTT 0` PROOFS

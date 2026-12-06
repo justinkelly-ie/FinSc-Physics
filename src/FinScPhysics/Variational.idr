@@ -20,34 +20,34 @@ public export
 canonicalMomentum : Ord k => Box (Box BoxInt k) k -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
 canonicalMomentum g q0 q1 = actNestedR g (subM q1 q0)
 
-||| Evaluates a univariate `PureMultiset` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
+||| Evaluates a univariate `(RecBox BoxInt)` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
 public export
-polyPotBox : PureMultiset -> Box BoxInt k -> BoxInt
-polyPotBox pot = totalMassBox . mapPruneBox (evalPolyHMSetAt pot)
+polyPotBox : (RecBox BoxInt) -> Box BoxInt k -> BoxInt
+polyPotBox pot = totalMassBox . mapPruneBox (evalPolyAt pot)
 
-||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `PureMultiset` potential `pot`.
+||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `(RecBox BoxInt)` potential `pot`.
 public export
-stepLagrangian : Ord k => Box (Box BoxInt k) k -> PureMultiset -> (q0, q1 : Box BoxInt k) -> BoxInt
+stepLagrangian : Ord k => Box (Box BoxInt k) k -> (RecBox BoxInt) -> (q0, q1 : Box BoxInt k) -> BoxInt
 stepLagrangian g pot q0 q1 = metricQuadrance g (subM q1 q0) - polyPotBox pot q0
 
-||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list for `PureMultiset` potential `pot`.
+||| Discrete action sum `S = sum_t L(q_t, q_{t+1})` along a trajectory list for `(RecBox BoxInt)` potential `pot`.
 public export
-trajectoryAction : Ord k => Box (Box BoxInt k) k -> PureMultiset -> List (Box BoxInt k) -> BoxInt
+trajectoryAction : Ord k => Box (Box BoxInt k) k -> (RecBox BoxInt) -> List (Box BoxInt k) -> BoxInt
 trajectoryAction _ _   []               = 0
 trajectoryAction _ _   [_]              = 0
 trajectoryAction g pot (q0 :: q1 :: qs) = stepLagrangian g pot q0 q1 + trajectoryAction g pot (q1 :: qs)
 
-||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `PureMultiset` potential `pot`.
+||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `(RecBox BoxInt)` potential `pot`.
 public export
-polyGradBox : PureMultiset -> Box BoxInt k -> Box BoxInt k
-polyGradBox pot = mapPruneBox (evalPolyHMSetAt (derivePolyHMSet pot))
+polyGradBox : (RecBox BoxInt) -> Box BoxInt k -> Box BoxInt k
+polyGradBox pot = mapPruneBox (evalPolyAt (derivePoly pot))
 
-||| Discrete Euler-Lagrange residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + dV/dq(q_t)` for `PureMultiset` potential `pot`.
+||| Discrete Euler-Lagrange residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + dV/dq(q_t)` for `(RecBox BoxInt)` potential `pot`.
 public export
 eulerLagrangeResidual :
   Ord k =>
   Box (Box BoxInt k) k ->
-  PureMultiset ->
+  (RecBox BoxInt) ->
   (qPrev, qCurr, qNext : Box BoxInt k) ->
   Box BoxInt k
 eulerLagrangeResidual g pot qPrev qCurr qNext =
@@ -73,10 +73,10 @@ public export
 flipPhaseMomentum : ZeroGroup a => (a, a) -> (a, a)
 flipPhaseMomentum (q, p) = (q, negM p)
 
-||| Exact integer kick-drift-kick symplectic Verlet step derived from `PureMultiset` potential `pot`:
+||| Exact integer kick-drift-kick symplectic Verlet step derived from `(RecBox BoxInt)` potential `pot`:
 ||| `p_{1/2} = p - gradV(q)`, `q' = q + p_{1/2}`, `p' = p_{1/2} - gradV(q')`.
 public export
-symplecticVerletStep : Ord k => PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+symplecticVerletStep : Ord k => (RecBox BoxInt) -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 symplecticVerletStep pot (q, p) =
   let grad  = polyGradBox pot
       pHalf = subM p (grad q)
@@ -86,7 +86,7 @@ symplecticVerletStep pot (q, p) =
 
 ||| Iterates `symplecticVerletStep` for `steps` ticks via `iterateN`.
 public export
-symplecticVerletSteps : Ord k => Nat -> PureMultiset -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+symplecticVerletSteps : Ord k => Nat -> (RecBox BoxInt) -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 symplecticVerletSteps steps pot = iterateN steps (symplecticVerletStep pot)
 
 ||| Block-structured N-DOF symplectic harmonic transfer `Box` over `(Fin 2, k)` for domain
