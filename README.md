@@ -10,7 +10,7 @@ title: FinSc-Physics README
 FinSc-Box       (Layer 1: Pure Nested Box, RecBox, PolyNumber, Space n, Dec/Subset)
     │             └── Verified by FinSc-Box-Wiki
     ▼
-FinSc-SpaceTime (Layer 2: TimeStream, Geometry.{Affine, Projective, SpreadPoly} + Blind Dynamics — App1, NoThrow)
+FinSc-SpaceTime (Layer 2: Time.{Horizon, Stream}, Geometry.{Affine, Projective, GohSpread} + Blind Dynamics — App1, NoThrow)
     │             └── Verified by FinSc-SpaceTime-Wiki
     ▼
 FinSc-Lens      (Layer 3: Non-Perturbing Horizons, Proportion/Rotor Readouts & BlackBoxLab)

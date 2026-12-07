@@ -59,16 +59,15 @@ eulerLagrangeResidual :
 eulerLagrangeResidual g pot qPrev qCurr qNext =
   actNestedR g (discreteAccel qPrev qCurr qNext) <+> polyGradBox pot qCurr
 
-||| Freezes an ongoing action `TimeStream` under a `GohBound` into a static `SolidifiedStream`.
+||| Freezes an ongoing action `Stream` under a `GohBound` into a static `SolidifiedStream`.
 public export
 freezeTrajectoryAction :
   {0 t : Time} ->
-  {0 cap : Nat} ->
-  GohBound cap ->
+  GohBound ->
   (stepBudget : Nat) ->
-  TimeStream t BoxInt ->
-  SolidifiedStream (frozenHorizonTime 0 cap) cap BoxInt
-freezeTrajectoryAction yBound sBudget = freezeTimeStreamWith 0 yBound sBudget (+) 0
+  Stream t BoxInt ->
+  SolidifiedStream BoxInt
+freezeTrajectoryAction yBound sBudget = freezeStreamWith yBound sBudget (+) 0
 
 --------------------------------------------------------------------------------
 -- 2. EXACT INTEGER SYMPLECTIC VERLET & O(log n) NESTED TRANSFER OPERATOR
