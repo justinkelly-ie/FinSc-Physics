@@ -1,7 +1,7 @@
 module FinScPhysics.GaugeSpin
 
 import FinScBox
-import FinScSpace
+import FinScSpaceTime
 
 %default total
 

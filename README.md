@@ -4,14 +4,14 @@ title: FinSc-Physics README
 
 # FinSc-Physics
 
-**Layer 4 algebraic physics library built directly on `FinSc-Box`, `FinSc-Space`, and `FinSc-Lens` — zero new bespoke data/record types, zero floating-point arithmetic, and zero Category Theory wrappers.**
+**Layer 4 algebraic physics library built directly on `FinSc-Box`, `FinSc-SpaceTime`, and `FinSc-Lens` — zero new bespoke data/record types, zero floating-point arithmetic, and zero Category Theory wrappers.**
 
 ```text
-FinSc-Box       (Layer 1: Pure Nested Box, RecBox, Space n, GohBound, Dec/Subset)
+FinSc-Box       (Layer 1: Pure Nested Box, RecBox, PolyNumber, Space n, Dec/Subset)
     │             └── Verified by FinSc-Box-Wiki
     ▼
-FinSc-Space     (Layer 2: Geometry.{Affine, Projective} + Blind Dynamics — App1, NoThrow)
-    │             └── Verified by FinSc-Space-Wiki
+FinSc-SpaceTime (Layer 2: TimeStream, Geometry.{Affine, Projective, SpreadPoly} + Blind Dynamics — App1, NoThrow)
+    │             └── Verified by FinSc-SpaceTime-Wiki
     ▼
 FinSc-Lens      (Layer 3: Non-Perturbing Horizons, Proportion/Rotor Readouts & BlackBoxLab)
     │             └── Verified by FinSc-Lens-Wiki
@@ -25,7 +25,7 @@ FinSc-Physics   (Layer 4: Algebraic Variational, Gauge-Spin & Conservation Laws)
 - `FinScPhysics.Variational` — Discrete Euler–Lagrange residual, canonical Noether momentum, kick–drift–kick symplectic Verlet over `ZeroGroup`/`(RecBox BoxInt)`, `O(log n)` symplectic nested-`Box` transfer evolution, `GohBound` trajectory action freeze-out, and sparse $N$D Klein–Gordon stencil recurrence.
 - `FinScPhysics.GaugeSpin` — `2x2` Dihedron/spinor generators (`unitMatJ`, `dihedron`, `adjugate`) and `D (x) D` quaternion units (`quatUnitI/J/K`) as downstream `Fin 2` specializations of Layer 1–2 nested-`Box` algebra, sparse Clifford/Dirac `kroneckerNested` generators (`diracGamma0/1/2/5`), chiral double-cover `chiralPairBox`, and non-Abelian lattice gauge Wilson-loop holonomy.
 - `FinScPhysics.Conservation` — Reciprocal network Kirchhoff conservation (`[D_V, G]`, antisymmetric nested `Box`) and Joule dissipation, doubly-stochastic ("Magic") coarse-graining `composeNested` composition, ensemble chromogeometric coherence deficit, and `exp`-free homogenized Gibbs partition `Proportion`s.
-- `FinScPhysics` — Public Layer 4 re-export facade (`FinScBox`, `FinScSpace`, `FinScLens`, and all three `FinScPhysics.*` modules).
+- `FinScPhysics` — Public Layer 4 re-export facade (`FinScBox`, `FinScSpaceTime`, `FinScLens`, and all three `FinScPhysics.*` modules).
 
 ## Building & Verification
 

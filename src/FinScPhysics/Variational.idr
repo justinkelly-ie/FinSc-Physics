@@ -1,7 +1,7 @@
 module FinScPhysics.Variational
 
 import FinScBox
-import FinScSpace
+import FinScSpaceTime
 
 %default total
 

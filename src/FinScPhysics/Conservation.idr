@@ -1,7 +1,7 @@
 module FinScPhysics.Conservation
 
 import FinScBox
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 
 %default total

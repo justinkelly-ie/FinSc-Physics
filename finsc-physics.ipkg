@@ -1,12 +1,12 @@
 package finsc-physics
 version = 0.1.0
 authors = "Justin Kelly"
-brief   = "FinSc-Physics: Algebraic Variational, Gauge-Spin & Conservation Laws over FinSc-Box, FinSc-Space, and FinSc-Lens"
+brief   = "FinSc-Physics: Algebraic Variational, Gauge-Spin & Conservation Laws over FinSc-Box, FinSc-SpaceTime, and FinSc-Lens"
 
 depends = base >= 0.8.0
         , linear
         , finsc-box
-        , finsc-space
+        , finsc-spacetime
         , finsc-lens
 
 sourcedir = "src"
