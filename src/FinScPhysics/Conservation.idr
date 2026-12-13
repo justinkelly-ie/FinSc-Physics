@@ -15,7 +15,7 @@ import FinScLens
 public export
 edgeCurrentBox :
   Ord k =>
-  MultisetWeight c =>
+  MultisetAlgebra c c =>
   Box (Box c k) k ->
   Box c k ->
   Box (Box c k) k
@@ -24,12 +24,12 @@ edgeCurrentBox g v = commutatorNested (diagEmbedNested v) g
 ||| Nodal net currents `I_p = sum_q I_{pq}` obtained by contracting the right index of `edgeCurrentBox`.
 ||| Since `edgeCurrentBox` is antisymmetric (`I_{qp} = -I_{pq}`), `totalMassBox (nodalCurrents g v) == 0` holds identically.
 public export
-nodalCurrents : Ord k => MultisetWeight c => Box (Box c k) k -> Box c k -> Box c k
+nodalCurrents : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> Box c k
 nodalCurrents g v = contractRNested (edgeCurrentBox g v)
 
 ||| Total Joule dissipation `V^T I = sum_{p < q} G_{pq} (V_p - V_q)^2` across the network.
 public export
-networkDissipation : Ord k => MultisetWeight c => Box (Box c k) k -> Box c k -> c
+networkDissipation : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> c
 networkDissipation g v = v <.> nodalCurrents g v
 
 --------------------------------------------------------------------------------
