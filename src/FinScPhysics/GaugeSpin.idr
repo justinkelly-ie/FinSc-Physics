@@ -30,15 +30,15 @@ adjugate m = subM (scaleM (traceNested m) blueMetric) m
 ||| Quaternion units `{i, j, k}` embedded inside coupled Dihedron pair `D (x) D` over `(Fin 2, Fin 2)`.
 public export
 quatUnitI, quatUnitJ, quatUnitK : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-quatUnitI = commGen0
-quatUnitJ = commGen1
-quatUnitK = commGen2
+quatUnitI = coupledDipoleGen (,) FZ (FS FZ) (twoKeyDiag FZ (FS FZ))
+quatUnitJ = coupledFluxGen (,) (twoKeyDiag FZ (FS FZ)) (twoKeySkew FZ (FS FZ))
+quatUnitK = halfCommutatorNested quatUnitI quatUnitJ
 
 ||| Sparse 4x4 real Clifford / Dirac generators over `(Fin 2, Fin 2)` via `kroneckerNested`:
 ||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
 public export
 diracId4, diracGamma0, diracGamma1, diracGamma2, diracGamma5 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-diracId4    = commId4
+diracId4    = coupledTwoKeyId (,) FZ (FS FZ)
 diracGamma0 = kroneckerNested greenMetric blueMetric
 diracGamma1 = kroneckerNested (negM unitMatJ) greenMetric
 diracGamma2 = kroneckerNested (negM unitMatJ) redMetric
