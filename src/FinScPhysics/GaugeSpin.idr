@@ -10,10 +10,10 @@ import FinScSpaceTime
 --------------------------------------------------------------------------------
 
 ||| Antisymmetric 2x2 Dihedron/spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`
-||| (specializing general `setMirroredEdge negWeight k0 k1 (-1) BoxLeaf` to `{FZ, FS FZ}`).
+||| (specializing general `twoKeySkew` from `FinScBox.NestedBox` to `{FZ, FS FZ}`).
 public export
 unitMatJ : Box (Box BoxInt (Fin 2)) (Fin 2)
-unitMatJ = setMirroredEdge negWeight FZ (FS FZ) (-1) BoxLeaf
+unitMatJ = twoKeySkew FZ (FS FZ)
 
 ||| `2x2` Dihedron nested `Box` `x * I + t * J + r * R + s * S = [[x+s, r-t], [r+t, x-s]]`.
 ||| Concrete `Fin 2` spinor/Lorentz double-cover specialization of general nested-`Box` algebra.
@@ -30,15 +30,15 @@ adjugate m = subM (scaleM (traceNested m) blueMetric) m
 ||| Quaternion units `{i, j, k}` embedded inside coupled Dihedron pair `D (x) D` over `(Fin 2, Fin 2)`.
 public export
 quatUnitI, quatUnitJ, quatUnitK : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-quatUnitI = kroneckerNested (negM unitMatJ) redMetric
-quatUnitJ = kroneckerNested blueMetric unitMatJ
-quatUnitK = kroneckerNested unitMatJ greenMetric
+quatUnitI = commGen0
+quatUnitJ = commGen1
+quatUnitK = commGen2
 
 ||| Sparse 4x4 real Clifford / Dirac generators over `(Fin 2, Fin 2)` via `kroneckerNested`:
 ||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
 public export
 diracId4, diracGamma0, diracGamma1, diracGamma2, diracGamma5 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-diracId4    = kroneckerNested (blueMetric {n = 2}) (blueMetric {n = 2})
+diracId4    = commId4
 diracGamma0 = kroneckerNested greenMetric blueMetric
 diracGamma1 = kroneckerNested (negM unitMatJ) greenMetric
 diracGamma2 = kroneckerNested (negM unitMatJ) redMetric

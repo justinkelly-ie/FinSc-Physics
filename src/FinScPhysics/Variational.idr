@@ -35,13 +35,12 @@ public export
 trajectoryAction : {n : Nat} -> Ord k => Box (Box BoxInt k) k -> RecBox BoxInt -> Box (Box BoxInt k) (Fin n) -> BoxInt
 trajectoryAction {n = Z}         _ _   _    = 0
 trajectoryAction {n = S Z}       _ _   _    = 0
-trajectoryAction {n = S (S rem)} g pot traj = go rem id 0
+trajectoryAction {n = S (S rem)} g pot traj =
+  totalMassBox (tabulateFinBox {n = S rem} (\t => stepLagrangian g pot (lookupBox (weakenFin t) traj) (lookupBox (FS t) traj)))
   where
-    go : (m : Nat) -> (Fin (S (S m)) -> Fin (S (S rem))) -> BoxInt -> BoxInt
-    go Z     inj acc = acc + stepLagrangian g pot (lookupBox (inj FZ) traj) (lookupBox (inj (FS FZ)) traj)
-    go (S s) inj acc =
-      let stepL = stepLagrangian g pot (lookupBox (inj FZ) traj) (lookupBox (inj (FS FZ)) traj)
-      in go s (inj . FS) (acc + stepL)
+    weakenFin : {m : Nat} -> Fin m -> Fin (S m)
+    weakenFin FZ     = FZ
+    weakenFin (FS i) = FS (weakenFin i)
 
 ||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `(RecBox BoxInt)` potential `pot`.
 public export
