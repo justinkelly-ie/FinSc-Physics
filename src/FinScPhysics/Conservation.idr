@@ -7,7 +7,8 @@ import FinScLens
 %default total
 
 --------------------------------------------------------------------------------
--- 1. RECIPROCAL NETWORK KIRCHHOFF CONSERVATION ([D_V, G] -> Antisymmetric Nested Box)
+-- 1. RECIPROCAL NETWORK FLOW CONSERVATION ([D_V, G] -> Antisymmetric Nested Box)
+--    (Historically: Kirchhoff nodal current law & Joule dissipation.)
 --------------------------------------------------------------------------------
 
 ||| Antisymmetric edge-current nested `Box` `I_{pq} = G_{pq} (V_p - V_q)` computed directly
@@ -84,10 +85,11 @@ homogPolyShare spec q numPoly =
   in safeAffineProp (evalHomogPoly eMax numPoly q.propNum q.propDen)
                     (evalHomogPoly eMax spec q.propNum q.propDen)
 
-||| Exact rational Gibbs occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
+||| Exact rational level-occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
+||| (Historically: exp-free Gibbs / Boltzmann level probability.)
 public export
-gibbsLevelShare : (RecBox BoxInt) -> Proportion -> Nat -> Proportion
-gibbsLevelShare spec q e =
+levelWeightShare : (RecBox BoxInt) -> Proportion -> Nat -> Proportion
+levelWeightShare spec q e =
   let k = scalarKeyRecBox (cast e)
   in homogPolyShare spec q (singletonRecBox k (lookupRecBox k spec))
 
@@ -106,10 +108,11 @@ homogPolyLens deg num den = zoomedRecBoxLens emptyRecBox emptyRecBox (\m => eval
 -- 4. COMPILE-TIME `QTT 0` PROOFS
 --------------------------------------------------------------------------------
 
-||| `QTT 0` proof verifying Kirchhoff current conservation (`sum I == 0`), exact nodal
-||| currents `(18, -1, -17)`, and positive Joule dissipation (`141`) on a symmetric network.
+||| `QTT 0` proof verifying nodal flow conservation (`sum I == 0`), exact nodal
+||| flows `(18, -1, -17)`, and positive dissipation (`141`) on a symmetric network.
+||| (Historically: Kirchhoff current law and Joule dissipation.)
 public export
-0 prfKirchhoffAndDissipation :
+0 prfNodalBalanceAndDissipation :
   (let gNet : Box (Box BoxInt (Fin 3)) (Fin 3)
        gNet = fromListMirroredNested id [(FZ, FS FZ, MkBoxInt 2), (FZ, FS (FS FZ), MkBoxInt 1), (FS FZ, FS (FS FZ), MkBoxInt 3)]
        vVec : Box BoxInt (Fin 3)
@@ -118,7 +121,7 @@ public export
    in (totalMassBox cur == 0) &&
       (cur == fromSeqBox [18, -1, -17]) &&
       (FinScPhysics.Conservation.networkDissipation gNet vVec == 141)) = True
-prfKirchhoffAndDissipation = Refl
+prfNodalBalanceAndDissipation = Refl
 
 ||| `QTT 0` proof verifying closure of `isMagicBoxOn` under `composeNested` (`4 * 3 = 12`)
 ||| and exact total-mass scaling `12 * totalMassBox v`.
@@ -151,19 +154,20 @@ prfMagicBoxScaleComposition = Refl
 
 ||| `QTT 0` proof verifying zero-temperature ground-state condensation (`q = 0 : 1`),
 ||| infinite-temperature degeneracy share (`q = 1 : 1`), and finite-fugacity sum `== (1 : 1)`.
+||| (Historically: Gibbs partition normalization.)
 public export
-0 prfGibbsLimitsAndNormalization :
+0 prfLevelShareLimitsAndNormalization :
   (let spec = 2 + polyX + 3 * polyX * polyX
        q0   = MkProportion 0 1
        qInf = MkProportion 1 1
        qFin = MkProportion 1 2
        pSum = addProportion
-                (FinScPhysics.Conservation.gibbsLevelShare spec qFin 0)
+                (FinScPhysics.Conservation.levelWeightShare spec qFin 0)
                 (addProportion
-                   (FinScPhysics.Conservation.gibbsLevelShare spec qFin 1)
-                   (FinScPhysics.Conservation.gibbsLevelShare spec qFin 2))
-   in (FinScPhysics.Conservation.gibbsLevelShare spec q0 0 == MkProportion 1 1) &&
+                   (FinScPhysics.Conservation.levelWeightShare spec qFin 1)
+                   (FinScPhysics.Conservation.levelWeightShare spec qFin 2))
+   in (FinScPhysics.Conservation.levelWeightShare spec q0 0 == MkProportion 1 1) &&
       (FinScPhysics.Conservation.meanEnergyProp spec q0 == MkProportion 0 1) &&
-      (FinScPhysics.Conservation.gibbsLevelShare spec qInf 2 == MkProportion 3 6) &&
+      (FinScPhysics.Conservation.levelWeightShare spec qInf 2 == MkProportion 3 6) &&
       (pSum == MkProportion 1 1)) = True
-prfGibbsLimitsAndNormalization = Refl
+prfLevelShareLimitsAndNormalization = Refl

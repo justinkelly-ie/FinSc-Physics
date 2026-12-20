@@ -6,43 +6,108 @@ import FinScSpaceTime
 %default total
 
 --------------------------------------------------------------------------------
--- 1. 2x2 SPINOR / DIHEDRON SPECIAL CASE & CLIFFORD / DIRAC BOX ALGEBRA
+-- 1. COORDINATE-FREE 2-KEY PLANAR BLOCKS, COUPLED QUATERNION & GRADE-FLIP ALGEBRA
 --------------------------------------------------------------------------------
 
-||| Antisymmetric 2x2 Dihedron/spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`
-||| (specializing general `twoKeySkew` from `FinScBox.NestedBox` to `{FZ, FS FZ}`).
+||| Coordinate-free 2-key planar block `x * I_2 + t * J_2 + r * S_2 + s * D_2` over any `Ord k`.
+||| (Historically: Wildberger 2x2 Dihedron algebra.)
+public export
+planarBlockOn : Ord k => (k, k) -> (x, t, r, s : BoxInt) -> Box (Box BoxInt k) k
+planarBlockOn (k0, k1) x t r s =
+  scaleM x (twoKeyId k0 k1) <+>
+  scaleM t (twoKeySkew k0 k1) <+>
+  scaleM r (twoKeySwap k0 k1) <+>
+  scaleM s (twoKeyDiag k0 k1)
+
+||| Coordinate-free 2-key adjugate `tr(M) * I_2 - M` (`M * adjugateOn (k0, k1) M == detOn * I_2`).
+||| (Historically: Cayley-Hamilton 2x2 adjugate.)
+public export
+adjugateOn : Ord k => (k, k) -> Box (Box BoxInt k) k -> Box (Box BoxInt k) k
+adjugateOn (k0, k1) m = subM (scaleM (traceNested m) (twoKeyId k0 k1)) m
+
+||| Antisymmetric 2x2 spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`.
 public export
 unitMatJ : Box (Box BoxInt (Fin 2)) (Fin 2)
 unitMatJ = twoKeySkew FZ (FS FZ)
 
-||| `2x2` Dihedron nested `Box` `x * I + t * J + r * R + s * S = [[x+s, r-t], [r+t, x-s]]`.
-||| Concrete `Fin 2` spinor/Lorentz double-cover specialization of general nested-`Box` algebra.
+||| `Fin 2` specialization of `planarBlockOn (FZ, FS FZ)` (`[[x+s, r-t], [r+t, x-s]]`).
+||| (Historically: 2x2 Dihedron spinor/Lorentz double-cover block.)
 public export
 dihedron : (x, t, r, s : BoxInt) -> Box (Box BoxInt (Fin 2)) (Fin 2)
-dihedron x t r s =
-  scaleM x blueMetric <+> scaleM t unitMatJ <+> scaleM r greenMetric <+> scaleM s redMetric
+dihedron = planarBlockOn (FZ, FS FZ)
 
-||| Exact `2x2` adjugate via Cayley-Hamilton `tr(M) * I - M` (`D * adjugate D == det D * I`).
+||| Exact `2x2` adjugate specializing `adjugateOn (FZ, FS FZ)`.
 public export
 adjugate : Box (Box BoxInt (Fin 2)) (Fin 2) -> Box (Box BoxInt (Fin 2)) (Fin 2)
-adjugate m = subM (scaleM (traceNested m) blueMetric) m
+adjugate = adjugateOn (FZ, FS FZ)
 
-||| Quaternion units `{i, j, k}` embedded inside coupled Dihedron pair `D (x) D` over `(Fin 2, Fin 2)`.
+||| Coordinate-free coupled 4-key quaternion units `(i, j, k)` over any key pairing `pairK : k1 -> k1 -> k2`
+||| (`i^2 = j^2 = k^2 = -I_4`, `i * j = k`).
+public export
+coupledQuatUnits :
+  Ord k1 =>
+  Ord k2 =>
+  (k1 -> k1 -> k2) ->
+  k1 ->
+  k1 ->
+  (Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2)
+coupledQuatUnits pairK k0 k1 =
+  let gI = coupledDipoleGen pairK k0 k1 (twoKeyDiag k0 k1)
+      gJ = coupledFluxGen pairK (twoKeyDiag k0 k1) (twoKeySkew k0 k1)
+  in (gI, gJ, halfCommutatorNested gI gJ)
+
+||| Pure nested-`Box` quaternion `x * I_4 + a * i + b * j + c * k` over any `(pairK, k0, k1)`.
+public export
+coupledQuatBox :
+  Ord k1 =>
+  Ord k2 =>
+  (k1 -> k1 -> k2) ->
+  k1 ->
+  k1 ->
+  (x, a, b, c : BoxInt) ->
+  Box (Box BoxInt k2) k2
+coupledQuatBox pairK k0 k1 x a b c =
+  let (gI, gJ, gK) = coupledQuatUnits pairK k0 k1
+  in scaleM x (coupledTwoKeyId pairK k0 k1) <+>
+     (scaleM a gI <+> scaleM b gJ <+> scaleM c gK)
+
+||| Coupled quaternion units `{i, j, k}` specialized to `(Fin 2, Fin 2)`.
 public export
 quatUnitI, quatUnitJ, quatUnitK : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-quatUnitI = coupledDipoleGen (,) FZ (FS FZ) (twoKeyDiag FZ (FS FZ))
-quatUnitJ = coupledFluxGen (,) (twoKeyDiag FZ (FS FZ)) (twoKeySkew FZ (FS FZ))
-quatUnitK = halfCommutatorNested quatUnitI quatUnitJ
+quatUnitI = fst (coupledQuatUnits (,) FZ (FS FZ))
+quatUnitJ = fst (snd (coupledQuatUnits (,) FZ (FS FZ)))
+quatUnitK = snd (snd (coupledQuatUnits (,) FZ (FS FZ)))
 
-||| Sparse 4x4 real Clifford / Dirac generators over `(Fin 2, Fin 2)` via `kroneckerNested`:
-||| `gamma0^2 = +I4`, `gamma1^2 = -I4`, `gamma2^2 = -I4`, `gamma5^2 = +I4`, and pairwise anticommuting.
+||| Coordinate-free coupled 4-key order-sensitive grade-flip generators `(g0, g1, g2, g5)`
+||| (`g0^2 = +I4`, `g1^2 = -I4`, `g2^2 = -I4`, `g5^2 = +I4`, pairwise anticommuting).
+||| (Historically: sparse real 4x4 Clifford / Dirac gamma matrices gamma_0, gamma_1, gamma_2, gamma_5.)
 public export
-diracId4, diracGamma0, diracGamma1, diracGamma2, diracGamma5 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-diracId4    = coupledTwoKeyId (,) FZ (FS FZ)
-diracGamma0 = kroneckerNested greenMetric blueMetric
-diracGamma1 = kroneckerNested (negM unitMatJ) greenMetric
-diracGamma2 = kroneckerNested (negM unitMatJ) redMetric
-diracGamma5 = kroneckerNested redMetric blueMetric
+coupledGradeFlipGens :
+  Ord k1 =>
+  Ord k2 =>
+  (k1 -> k1 -> k2) ->
+  k1 ->
+  k1 ->
+  (Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2)
+coupledGradeFlipGens pairK k0 k1 =
+  let i2 = twoKeyId k0 k1
+      d2 = twoKeyDiag k0 k1
+      s2 = twoKeySwap k0 k1
+      j2 = twoKeySkew k0 k1
+  in ( pairNestedWith pairK pairK s2 i2
+     , pairNestedWith pairK pairK (negM j2) s2
+     , pairNestedWith pairK pairK (negM j2) d2
+     , pairNestedWith pairK pairK d2 i2 )
+
+||| Sparse 4x4 order-sensitive grade-flip generators over `(Fin 2, Fin 2)`.
+||| (Historically: Clifford / Dirac identity and gamma_0, gamma_1, gamma_2, gamma_5 matrices.)
+public export
+spinorId4, gradeFlip0, gradeFlip1, gradeFlip2, gradeFlip5 : Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
+spinorId4  = coupledTwoKeyId (,) FZ (FS FZ)
+gradeFlip0 = fst (coupledGradeFlipGens (,) FZ (FS FZ))
+gradeFlip1 = fst (snd (coupledGradeFlipGens (,) FZ (FS FZ)))
+gradeFlip2 = fst (snd (snd (coupledGradeFlipGens (,) FZ (FS FZ))))
+gradeFlip5 = snd (snd (snd (coupledGradeFlipGens (,) FZ (FS FZ))))
 
 ||| Block-diagonal chiral double-cover pairing of `m` (`L`) with `transposeNested (adj m)` (`R`) over any `Ord k`.
 public export
@@ -55,67 +120,111 @@ chiralPairBox adj m =
   kroneckerNested (singletonNestedBox FZ FZ (MkBoxInt 1)) m <+>
   kroneckerNested (singletonNestedBox (FS FZ) (FS FZ) (MkBoxInt 1)) (transposeNested (adj m))
 
-||| Lorentz-covariant Dirac scalar bilinear `psi^T * gamma0 * psi`.
+||| Indefinite bilinear spinor scalar pairing `psi^T * gradeFlip0 * psi`.
+||| (Historically: Lorentz-covariant Dirac adjoint scalar pairing.)
 public export
-diracScalarPairing : Box BoxInt (Fin 2, Fin 2) -> BoxInt
-diracScalarPairing psi = metricDot diracGamma0 psi psi
+indefiniteSpinPairing : Box BoxInt (Fin 2, Fin 2) -> BoxInt
+indefiniteSpinPairing psi = metricDot gradeFlip0 psi psi
 
 --------------------------------------------------------------------------------
--- 2. NON-ABELIAN LATTICE GAUGE NESTED `Box` HOLONOMY
+-- 2. CLOSED-LOOP LOCAL FRAME RELABELING INVARIANCE (FIN 2 & EMERGENT P(b_1))
 --------------------------------------------------------------------------------
 
-||| Pure nested-`Box` quaternion `x * I_4 + a * I + b * J + c * K` over `(Fin 2, Fin 2)`
-||| combining pure-imaginary antisymmetric basis elements.
+||| Pure nested-`Box` quaternion `x * I_4 + a * i + b * j + c * k` over `(Fin 2, Fin 2)`.
 public export
 quatBox : (x, a, b, c : BoxInt) -> Box (Box BoxInt (Fin 2, Fin 2)) (Fin 2, Fin 2)
-quatBox x a b c =
-  scaleM x diracId4 <+>
-  (scaleM a quatUnitI <+> scaleM b quatUnitJ <+> scaleM c quatUnitK)
+quatBox = coupledQuatBox (,) FZ (FS FZ)
+
+||| Native emergent-axis quaternion `x * I_4 + a * i + b * j + c * k` acting directly on `P(b_1)` (`Configuration`),
+||| whose imaginary units canonicalize to `(vacGen0, vacGen1, vacGen2)`.
+public export
+emergentQuatBox : (x, a, b, c : BoxInt) -> Box (Box BoxInt Configuration) Configuration
+emergentQuatBox = coupledQuatBox pairVacKey vacKey0 vacKey1
+
+||| Scale-free projective closed-loop signed trace share `sgn(tr) * tr^2 / (dim * tr(W * adj(W)))`
+||| invariant under local frame relabeling `W' = g_u * W * g_v^T`.
+||| (Historically: normalized non-Abelian lattice Wilson-loop holonomy trace.)
+public export
+signedTraceShare :
+  Ord a =>
+  (dim : BoxInt) ->
+  (adj : Box (Box BoxInt a) a -> Box (Box BoxInt a) a) ->
+  Box (Box BoxInt a) a ->
+  Proportion
+signedTraceShare dim adj w =
+  let tr  = traceNested w
+      nrm = traceNested (composeNested w (adj w))
+  in MkProportion (tr * abs tr) (dim * nrm)
+
+||| Runtime verification of 3-site closed-loop local frame relabeling invariance and
+||| `(vacGen0, vacGen1, vacGen2)` correspondence directly on emergent `P(b_1)` (`Configuration`).
+public export
+checkEmergentSpinHolonomy : Bool
+checkEmergentSpinHolonomy =
+  let (gI, gJ, gK) = coupledQuatUnits pairVacKey vacKey0 vacKey1
+      linkE : Fin 3 -> Fin 3 -> Box (Box BoxInt Configuration) Configuration
+      linkE FZ (FS FZ)           = emergentQuatBox 1 1 2 0
+      linkE (FS FZ) (FS (FS FZ)) = emergentQuatBox 2 0 (-1) 1
+      linkE _ _                  = emergentQuatBox 1 1 0 0
+      gaugeE : Fin 3 -> Box (Box BoxInt Configuration) Configuration
+      gaugeE FZ           = emergentQuatBox 2 1 (-1) 2
+      gaugeE (FS FZ)      = emergentQuatBox (-1) 0 2 1
+      gaugeE (FS (FS FZ)) = emergentQuatBox 1 2 1 (-1)
+      linkE' = \u, v => composeNested (gaugeE u) (composeNested (linkE u v) (transposeNested (gaugeE v)))
+      loop3  = the (Fin 4 -> Fin 3) (\case FZ => FZ; FS FZ => FS FZ; FS (FS FZ) => FS (FS FZ); FS (FS (FS _)) => FZ)
+      wOrig  = composePathNested {m = 2} linkE  loop3
+      wRelab = composePathNested {m = 2} linkE' loop3
+  in (canonAxisOp gI == vacGen0) &&
+     (canonAxisOp gJ == vacGen1) &&
+     (canonAxisOp gK == vacGen2) &&
+     (signedTraceShare 4 transposeNested wOrig == signedTraceShare 4 transposeNested wRelab)
 
 --------------------------------------------------------------------------------
 -- 3. COMPILE-TIME `QTT 0` PROOFS
 --------------------------------------------------------------------------------
 
-||| `QTT 0` proof verifying representative (+,-,-,+) Clifford/Dirac squares and
-||| anticommutation on sparse nested `Box`es (all 10 relations are verified in `FinSc-Physics-Wiki`).
+||| `QTT 0` proof verifying representative (+,-,-,+) order-sensitive grade-flip squares and
+||| anticommutation on sparse nested `Box`es. (Historically: Clifford / Dirac gamma algebra.)
 public export
-0 prfCliffordDiracAlgebra :
-  (let g0    = FinScPhysics.GaugeSpin.diracGamma0
-       g1    = FinScPhysics.GaugeSpin.diracGamma1
-       g5    = FinScPhysics.GaugeSpin.diracGamma5
-       i4    = FinScPhysics.GaugeSpin.diracId4
+0 prfGradeFlipAnticommutation :
+  (let g0    = FinScPhysics.GaugeSpin.gradeFlip0
+       g1    = FinScPhysics.GaugeSpin.gradeFlip1
+       g5    = FinScPhysics.GaugeSpin.gradeFlip5
+       i4    = FinScPhysics.GaugeSpin.spinorId4
        negI4 = negM i4
    in (composeNested g0 g0 == i4) &&
       (composeNested g1 g1 == negI4) &&
       (composeNested g5 g5 == i4) &&
       (anticommuteNested g0 g1 == BoxLeaf)) = True
-prfCliffordDiracAlgebra = Refl
+prfGradeFlipAnticommutation = Refl
 
-||| `QTT 0` proof that `chiralPairBox adjugate` scales `diracScalarPairing` by `det d`.
+||| `QTT 0` proof that `chiralPairBox adjugate` scales `indefiniteSpinPairing` by `det d`.
+||| (Historically: Lorentz chiral spinor invariance.)
 public export
-0 prfChiralSpinorLorentzInvariant :
+0 prfChiralSpinorInvariant :
   (let d1   = dihedron 3 0 0 (-1)
        m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugate d1
        psi  = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
                           , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
        psi' = actNestedR m1 psi
-   in FinScPhysics.GaugeSpin.diracScalarPairing psi' ==
-      det d1 * FinScPhysics.GaugeSpin.diracScalarPairing psi) = True
-prfChiralSpinorLorentzInvariant = Refl
+   in FinScPhysics.GaugeSpin.indefiniteSpinPairing psi' ==
+      det d1 * FinScPhysics.GaugeSpin.indefiniteSpinPairing psi) = True
+prfChiralSpinorInvariant = Refl
 
-||| `QTT 0` proof of Aharonov-Bohm pi-flux on `composePathNested` and single-vertex
-||| pure nested-`Box` gauge conjugation (`g = I_4 + J`, `[I, J] /= 0`) preserving `wilsonSignedTraceBoxProp`.
+||| `QTT 0` proof of closed-loop pi-flux on `composePathNested` and single-vertex
+||| pure nested-`Box` local frame relabeling (`g = I_4 + J`, `[I, J] /= 0`) preserving `signedTraceShare`.
+||| (Historically: Aharonov-Bohm pi-flux & non-Abelian lattice Wilson-loop gauge invariance.)
 public export
-0 prfNonAbelianWilsonLoopInvariance :
+0 prfClosedLoopRelabelingInvariance :
   (let w0     = composePathNested {m = 1} (\_, _ => quatUnitI) (the (Fin 3 -> Fin 2) (\case FZ => FZ; FS FZ => FS FZ; FS (FS _) => FZ))
        g0     = FinScPhysics.GaugeSpin.quatBox 1 0 1 0
        wConj  = composeNested g0 (composeNested w0 (transposeNested g0))
-       trOrig = wilsonSignedTraceBoxProp 4 transposeNested w0
-       trConj = wilsonSignedTraceBoxProp 4 transposeNested wConj
+       trOrig = FinScPhysics.GaugeSpin.signedTraceShare 4 transposeNested w0
+       trConj = FinScPhysics.GaugeSpin.signedTraceShare 4 transposeNested wConj
    in (trOrig == MkProportion (-1) 1) && (trOrig == trConj)) = True
-prfNonAbelianWilsonLoopInvariance = Refl
+prfClosedLoopRelabelingInvariance = Refl
 
-||| `QTT 0` proof that coupled `Fin 2` Dihedron blocks generate the quaternion algebra
+||| `QTT 0` proof that coupled `Fin 2` planar blocks generate the quaternion algebra
 ||| `i^2 = j^2 = k^2 = -I_4`, `i * j = k` via `kroneckerNested`.
 public export
 0 prfQuaternionTensorAlgebra :
@@ -133,10 +242,11 @@ public export
       (composeNested gi gj == gk)) = True
 prfQuaternionTensorAlgebra = Refl
 
-||| `QTT 0` proof of non-commuting `2x2` boost Wigner-Thomas spinor precession (`[d1, d2] /= 0`)
+||| `QTT 0` proof of non-commuting `2x2` boost order-dependent spinor precession (`[d1, d2] /= 0`)
 ||| and `adjugate` determinant identity `d * adjugate d == det d * I`.
+||| (Historically: Wigner-Thomas boost precession.)
 public export
-0 prfSpinWignerThomasPrecession :
+0 prfBoostOrderPrecession :
   (let d1  = dihedron 3 0 0 (-1)
        d2  = dihedron 2 0 1 0
        p12 = composeNested d1 d2
@@ -146,4 +256,4 @@ public export
    in (t12 /= 0) &&
       (t12 == negate t21) &&
       (composeNested d1 (adjugate d1) == scaleM (det d1) (blueMetric {n = 2}))) = True
-prfSpinWignerThomasPrecession = Refl
+prfBoostOrderPrecession = Refl
