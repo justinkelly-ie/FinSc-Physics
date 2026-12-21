@@ -185,7 +185,7 @@ prfPhaseTransferDetOneUniversal = Refl
 ||| (Historically: Huygens light cone & discrete Klein-Gordon reversibility.)
 public export
 0 prfWaveStencilConeAndReversibility :
-  (let s1        = (spaceBasis {n = 1}).unitAxes
+  (let s1        = spaceUnitAxes {n = 1}
        psi01D    = singletonBox (the (Space 1) [0]) 2
        (a1, b1)  = FinScPhysics.Variational.evolveWaveStencil 1 s1 0 (BoxLeaf, psi01D)
        (r1, _)   = FinScPhysics.Variational.evolveWaveStencil 1 s1 0 (b1, a1)
