@@ -19,11 +19,14 @@ planarBlockOn (k0, k1) x t r s =
   scaleM r (twoKeySwap k0 k1) <+>
   scaleM s (twoKeyDiag k0 k1)
 
-||| Coordinate-free 2-key adjugate `tr(M) * I_2 - M` (`M * adjugateOn (k0, k1) M == detOn * I_2`).
+||| Coordinate-free 2-key adjugate `tr(M) * I_2 - M` (`M * adjugateOn (k0, k1) M == detOn * I_2`)
+||| over any additive `ZeroGroup r` (including `BoxInt`, `PolyNumber`, and `Box BoxInt (Space n)`).
 ||| (Historically: Cayley-Hamilton 2x2 adjugate.)
 public export
-adjugateOn : Ord k => (k, k) -> Box (Box BoxInt k) k -> Box (Box BoxInt k) k
-adjugateOn (k0, k1) m = subM (scaleM (traceNested m) (twoKeyId k0 k1)) m
+adjugateOn : (Ord k, ZeroGroup r) => (k, k) -> Box (Box r k) k -> Box (Box r k) k
+adjugateOn (k0, k1) m =
+  let tr = traceNested m
+  in subBox (singletonNestedBox k0 k0 tr <+> singletonNestedBox k1 k1 tr) m
 
 ||| Antisymmetric 2x2 spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`.
 public export
