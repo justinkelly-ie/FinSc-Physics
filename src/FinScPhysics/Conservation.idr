@@ -28,6 +28,11 @@ public export
 nodalCurrents : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> Box c k
 nodalCurrents g v = contractRNested (edgeCurrentBox g v)
 
+||| Ring-valued nodal net currents `I_p = sum_q G_{pq} (V_p - V_q)` over any `(ZeroGroup r, Num r)`.
+public export
+ringNodalCurrents : (Ord k, ZeroGroup r, Num r) => Box (Box r k) k -> Box r k -> Box r k
+ringNodalCurrents g v = contractRNested (commutatorRingNested (diagEmbedNested v) g)
+
 ||| Total Joule dissipation `V^T I = sum_{p < q} G_{pq} (V_p - V_q)^2` across the network.
 public export
 networkDissipation : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> c

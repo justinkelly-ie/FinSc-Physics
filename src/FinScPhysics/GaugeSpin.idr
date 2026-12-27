@@ -9,15 +9,16 @@ import FinScSpaceTime
 -- 1. COORDINATE-FREE 2-KEY PLANAR BLOCKS, COUPLED QUATERNION & GRADE-FLIP ALGEBRA
 --------------------------------------------------------------------------------
 
-||| Coordinate-free 2-key planar block `x * I_2 + t * J_2 + r * S_2 + s * D_2` over any `Ord k`.
+||| Coordinate-free 2-key planar block `[[x+s, rS-t], [rS+t, x-s]]` on `(k0, k1)`
+||| over any `(Ord k, ZeroGroup r, Num r, Neg r)`.
 ||| (Historically: Wildberger 2x2 Dihedron algebra.)
 public export
-planarBlockOn : Ord k => (k, k) -> (x, t, r, s : BoxInt) -> Box (Box BoxInt k) k
-planarBlockOn (k0, k1) x t r s =
-  scaleM x (twoKeyId k0 k1) <+>
-  scaleM t (twoKeySkew k0 k1) <+>
-  scaleM r (twoKeySwap k0 k1) <+>
-  scaleM s (twoKeyDiag k0 k1)
+planarBlockOn : (Ord k, ZeroGroup r, Num r, Neg r) => (k, k) -> (x, t, rS, s : r) -> Box (Box r k) k
+planarBlockOn (k0, k1) x t rS s =
+  addAtNestedBox k0 k0 (x + s) $
+  addAtNestedBox k1 k1 (x - s) $
+  addAtNestedBox k0 k1 (rS - t) $
+  singletonNestedBox k1 k0 (rS + t)
 
 ||| Coordinate-free 2-key adjugate `tr(M) * I_2 - M` (`M * adjugateOn (k0, k1) M == detOn * I_2`)
 ||| over any additive `ZeroGroup r` (including `BoxInt`, `PolyNumber`, and `Box BoxInt (Space n)`).
@@ -33,11 +34,11 @@ public export
 unitMatJ : Box (Box BoxInt (Fin 2)) (Fin 2)
 unitMatJ = twoKeySkew FZ (FS FZ)
 
-||| `Fin 2` specialization of `planarBlockOn (FZ, FS FZ)` (`[[x+s, r-t], [r+t, x-s]]`).
+||| `Fin 2` `BoxInt` specialization of `planarBlockOn (FZ, FS FZ)` (`[[x+s, r-t], [r+t, x-s]]`).
 ||| (Historically: 2x2 Dihedron spinor/Lorentz double-cover block.)
 public export
-dihedron : (x, t, r, s : BoxInt) -> Box (Box BoxInt (Fin 2)) (Fin 2)
-dihedron = planarBlockOn (FZ, FS FZ)
+planarBlock : (x, t, r, s : BoxInt) -> Box (Box BoxInt (Fin 2)) (Fin 2)
+planarBlock = planarBlockOn (FZ, FS FZ)
 
 ||| Exact `2x2` adjugate specializing `adjugateOn (FZ, FS FZ)`.
 public export
@@ -205,7 +206,7 @@ prfGradeFlipAnticommutation = Refl
 ||| (Historically: Lorentz chiral spinor invariance.)
 public export
 0 prfChiralSpinorInvariant :
-  (let d1   = dihedron 3 0 0 (-1)
+  (let d1   = planarBlock 3 0 0 (-1)
        m1   = FinScPhysics.GaugeSpin.chiralPairBox adjugate d1
        psi  = fromListBox [ ((FZ, FZ), MkBoxInt 2), ((FZ, FS FZ), MkBoxInt (-1))
                           , ((FS FZ, FZ), MkBoxInt 3), ((FS FZ, FS FZ), MkBoxInt 1) ]
@@ -250,8 +251,8 @@ prfQuaternionTensorAlgebra = Refl
 ||| (Historically: Wigner-Thomas boost precession.)
 public export
 0 prfBoostOrderPrecession :
-  (let d1  = dihedron 3 0 0 (-1)
-       d2  = dihedron 2 0 1 0
+  (let d1  = planarBlock 3 0 0 (-1)
+       d2  = planarBlock 2 0 1 0
        p12 = composeNested d1 d2
        p21 = composeNested d2 d1
        t12 = lookupNestedBox (FS FZ) FZ p12 - lookupNestedBox FZ (FS FZ) p12

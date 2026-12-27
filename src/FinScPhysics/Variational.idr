@@ -17,8 +17,8 @@ discreteAccel qPrev qCurr qNext =
 
 ||| Canonical discrete momentum `p = g * (q_1 - q_0)` under symmetric metric `g`.
 public export
-canonicalMomentum : Ord k => Box (Box BoxInt k) k -> (q0, q1 : Box BoxInt k) -> Box BoxInt k
-canonicalMomentum g q0 q1 = actNestedR g (subM q1 q0)
+canonicalMomentum : (Ord k, MultisetAlgebra c v) => Box (Box c k) k -> (q0, q1 : Box v k) -> Box v k
+canonicalMomentum g q0 q1 = actModuleNestedR g (subBox q1 q0)
 
 ||| Evaluates a univariate `(RecBox BoxInt)` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
 public export
@@ -142,6 +142,12 @@ stencilLaplacian : MonoidCoord k => Box BoxInt k -> Box BoxInt k -> Box BoxInt k
 stencilLaplacian stencil psi =
   subM (mulBoxWith stencil psi) (scaleM (totalMassBox stencil) psi)
 
+||| Ring-polymorphic stencil Laplacian `(stencil * psi) - (sum stencil) * psi` over any `(MonoidCoord k, ZeroGroup r, Num r)`.
+public export
+stencilRingLaplacian : (MonoidCoord k, ZeroGroup r, Num r) => Box r k -> Box r k -> Box r k
+stencilRingLaplacian stencil psi =
+  subBox (mulRingBoxWith stencil psi) (mapPruneBox (totalMassBox stencil *) psi)
+
 ||| Single time-reversible leapfrog step of the sparse wave stencil:
 ||| `psi_{t+1} = (stencil * psi_t) + (2 - sum stencil - m^2) * psi_t - psi_{t-1}`.
 ||| (Historically: discrete Klein-Gordon wave step.)
@@ -149,6 +155,12 @@ public export
 stepWaveStencil : MonoidCoord k => Box BoxInt k -> BoxInt -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 stepWaveStencil stencil mSq (prev, curr) =
   (curr, subM (stencilLaplacian stencil curr <+> scaleM (2 - mSq) curr) prev)
+
+||| Ring-polymorphic time-reversible leapfrog step of the sparse wave stencil over any `(MonoidCoord k, ZeroGroup r, Num r, Neg r)`.
+public export
+stepRingWaveStencil : (MonoidCoord k, ZeroGroup r, Num r, Neg r) => Box r k -> r -> (Box r k, Box r k) -> (Box r k, Box r k)
+stepRingWaveStencil stencil mSq (prev, curr) =
+  (curr, subBox (stencilRingLaplacian stencil curr <+> mapPruneBox ((fromInteger 2 - mSq) *) curr) prev)
 
 ||| Iterates `stepWaveStencil` for `steps` ticks over sparse `Box BoxInt k`.
 public export
