@@ -2,7 +2,6 @@ module FinScPhysics.Conservation
 
 import FinScBox
 import FinScSpaceTime
-import FinScLens
 
 %default total
 
@@ -12,31 +11,25 @@ import FinScLens
 --------------------------------------------------------------------------------
 
 ||| Antisymmetric edge-current nested `Box` `I_{pq} = G_{pq} (V_p - V_q)` computed directly
-||| from the commutator `[diag(V), G]` over any symmetric conductance `G : Box (Box c k) k`.
+||| from the commutator `[diag(V), G]` over any symmetric conductance `G : Box (Box r k) k`.
 public export
 edgeCurrentBox :
-  Ord k =>
-  MultisetAlgebra c c =>
-  Box (Box c k) k ->
-  Box c k ->
-  Box (Box c k) k
+  (Ord k, MultisetWeight r) =>
+  Box (Box r k) k ->
+  Box r k ->
+  Box (Box r k) k
 edgeCurrentBox g v = commutatorNested (diagEmbedNested v) g
 
 ||| Nodal net currents `I_p = sum_q I_{pq}` obtained by contracting the right index of `edgeCurrentBox`.
 ||| Since `edgeCurrentBox` is antisymmetric (`I_{qp} = -I_{pq}`), `totalMassBox (nodalCurrents g v) == 0` holds identically.
 public export
-nodalCurrents : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> Box c k
+nodalCurrents : (Ord k, MultisetWeight r) => Box (Box r k) k -> Box r k -> Box r k
 nodalCurrents g v = contractRNested (edgeCurrentBox g v)
-
-||| Ring-valued nodal net currents `I_p = sum_q G_{pq} (V_p - V_q)` over any `(ZeroGroup r, Num r)`.
-public export
-ringNodalCurrents : (Ord k, ZeroGroup r, Num r) => Box (Box r k) k -> Box r k -> Box r k
-ringNodalCurrents g v = contractRNested (commutatorRingNested (diagEmbedNested v) g)
 
 ||| Total Joule dissipation `V^T I = sum_{p < q} G_{pq} (V_p - V_q)^2` across the network.
 public export
-networkDissipation : Ord k => MultisetAlgebra c c => Box (Box c k) k -> Box c k -> c
-networkDissipation g v = v <.> nodalCurrents g v
+networkDissipation : (Ord k, MultisetWeight r) => Box (Box r k) k -> Box r k -> r
+networkDissipation g v = contractBox v (nodalCurrents g v)
 
 --------------------------------------------------------------------------------
 -- 2. DOUBLY-STOCHASTIC ("MAGIC") COARSE-GRAINING OPERATORS
@@ -103,11 +96,6 @@ levelWeightShare spec q e =
 public export
 meanEnergyProp : (RecBox BoxInt) -> Proportion -> Proportion
 meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePoly spec)
-
-||| Passive `ExternalLens` evaluating `evalHomogPoly deg m num den` without mutating `m`.
-public export
-homogPolyLens : (deg : Nat) -> (num, den : BoxInt) -> ExternalLens BoxInt (RecBox BoxInt) BoxInt
-homogPolyLens deg num den = zoomedRecBoxLens emptyRecBox emptyRecBox (\m => evalHomogPoly deg m num den)
 
 --------------------------------------------------------------------------------
 -- 4. COMPILE-TIME `QTT 0` PROOFS

@@ -246,18 +246,31 @@ public export
       (composeNested gi gj == gk)) = True
 prfQuaternionTensorAlgebra = Refl
 
-||| `QTT 0` proof of non-commuting `2x2` boost order-dependent spinor precession (`[d1, d2] /= 0`)
-||| and `adjugate` determinant identity `d * adjugate d == det d * I`.
+||| Universal `QTT 0` proof over `Z[x, t, r, s]` that `det(planarBlockOn (x, t, r, s)) == x^2 + t^2 - r^2 - s^2`
+||| and `d * adjugate d == det d * I_2`, paired with non-commuting boost precession (`[d1, d2] /= 0`).
 ||| (Historically: Wigner-Thomas boost precession.)
 public export
-0 prfBoostOrderPrecession :
-  (let d1  = planarBlock 3 0 0 (-1)
-       d2  = planarBlock 2 0 1 0
-       p12 = composeNested d1 d2
-       p21 = composeNested d2 d1
-       t12 = lookupNestedBox (FS FZ) FZ p12 - lookupNestedBox FZ (FS FZ) p12
-       t21 = lookupNestedBox (FS FZ) FZ p21 - lookupNestedBox FZ (FS FZ) p21
-   in (t12 /= 0) &&
-      (t12 == negate t21) &&
-      (composeNested d1 (adjugate d1) == scaleM (det d1) (blueMetric {n = 2}))) = True
+checkBoostOrderPrecession : Bool
+checkBoostOrderPrecession =
+  let xP   = polyVar {n = 4} FZ
+      tP   = polyVar {n = 4} (FS FZ)
+      rP   = polyVar {n = 4} (FS (FS FZ))
+      sP   = polyVar {n = 4} (FS (FS (FS FZ)))
+      dSym = planarBlockOn (the (Fin 2) FZ, FS FZ) xP tP rP sP
+      adjS = adjugateOn (FZ, FS FZ) dSym
+      detS = det dSym
+      idS  = diagEmbedNested (fromSeqBox {n = 2} [detS, detS])
+      d1   = planarBlock 3 0 0 (-1)
+      d2   = planarBlock 2 0 1 0
+      p12  = composeNested d1 d2
+      p21  = composeNested d2 d1
+      t12  = lookupNestedBox (FS FZ) FZ p12 - lookupNestedBox FZ (FS FZ) p12
+      t21  = lookupNestedBox (FS FZ) FZ p21 - lookupNestedBox FZ (FS FZ) p21
+  in (detS == (xP * xP + tP * tP - rP * rP - sP * sP)) &&
+     (composeNested dSym adjS == idS) &&
+     (t12 /= 0) &&
+     (t12 == negate t21)
+
+public export
+0 prfBoostOrderPrecession : FinScPhysics.GaugeSpin.checkBoostOrderPrecession = True
 prfBoostOrderPrecession = Refl

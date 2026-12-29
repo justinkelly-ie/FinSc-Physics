@@ -136,35 +136,23 @@ evolvePhaseTransfer steps dom dt kStiff qp0 =
 --    (Historically: discrete Klein-Gordon / Huygens wave equation.)
 --------------------------------------------------------------------------------
 
-||| Discrete stencil Laplacian `(stencil * psi) - (sum stencil) * psi` over `MonoidCoord k`.
+||| Discrete stencil Laplacian `(stencil * psi) - (sum stencil) * psi` over `(MonoidCoord k, MultisetWeight r)`.
 public export
-stencilLaplacian : MonoidCoord k => Box BoxInt k -> Box BoxInt k -> Box BoxInt k
+stencilLaplacian : (MonoidCoord k, MultisetWeight r) => Box r k -> Box r k -> Box r k
 stencilLaplacian stencil psi =
-  subM (mulBoxWith stencil psi) (scaleM (totalMassBox stencil) psi)
+  subBox (mulBoxWith stencil psi) (scaleWeightBox (totalMassBox stencil) psi)
 
-||| Ring-polymorphic stencil Laplacian `(stencil * psi) - (sum stencil) * psi` over any `(MonoidCoord k, ZeroGroup r, Num r)`.
-public export
-stencilRingLaplacian : (MonoidCoord k, ZeroGroup r, Num r) => Box r k -> Box r k -> Box r k
-stencilRingLaplacian stencil psi =
-  subBox (mulRingBoxWith stencil psi) (mapPruneBox (totalMassBox stencil *) psi)
-
-||| Single time-reversible leapfrog step of the sparse wave stencil:
+||| Single time-reversible leapfrog step of the sparse wave stencil over `(MonoidCoord k, MultisetWeight r, Num r, Neg r)`:
 ||| `psi_{t+1} = (stencil * psi_t) + (2 - sum stencil - m^2) * psi_t - psi_{t-1}`.
 ||| (Historically: discrete Klein-Gordon wave step.)
 public export
-stepWaveStencil : MonoidCoord k => Box BoxInt k -> BoxInt -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+stepWaveStencil : (MonoidCoord k, MultisetWeight r, Num r, Neg r) => Box r k -> r -> (Box r k, Box r k) -> (Box r k, Box r k)
 stepWaveStencil stencil mSq (prev, curr) =
-  (curr, subM (stencilLaplacian stencil curr <+> scaleM (2 - mSq) curr) prev)
+  (curr, subBox (stencilLaplacian stencil curr <+> scaleWeightBox (fromInteger 2 - mSq) curr) prev)
 
-||| Ring-polymorphic time-reversible leapfrog step of the sparse wave stencil over any `(MonoidCoord k, ZeroGroup r, Num r, Neg r)`.
+||| Iterates `stepWaveStencil` for `steps` ticks over sparse `Box r k`.
 public export
-stepRingWaveStencil : (MonoidCoord k, ZeroGroup r, Num r, Neg r) => Box r k -> r -> (Box r k, Box r k) -> (Box r k, Box r k)
-stepRingWaveStencil stencil mSq (prev, curr) =
-  (curr, subBox (stencilRingLaplacian stencil curr <+> mapPruneBox ((fromInteger 2 - mSq) *) curr) prev)
-
-||| Iterates `stepWaveStencil` for `steps` ticks over sparse `Box BoxInt k`.
-public export
-evolveWaveStencil : MonoidCoord k => Nat -> Box BoxInt k -> BoxInt -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+evolveWaveStencil : (MonoidCoord k, MultisetWeight r, Num r, Neg r) => Nat -> Box r k -> r -> (Box r k, Box r k) -> (Box r k, Box r k)
 evolveWaveStencil steps stencil mSq = iterateN steps (stepWaveStencil stencil mSq)
 
 --------------------------------------------------------------------------------
