@@ -6,28 +6,8 @@ import FinScSpaceTime
 %default total
 
 --------------------------------------------------------------------------------
--- 1. COORDINATE-FREE 2-KEY PLANAR BLOCKS, COUPLED QUATERNION & GRADE-FLIP ALGEBRA
+-- 1. `Fin 2` PLANAR SPECIALIZATIONS, QUATERNION & GRADE-FLIP SPINOR ALGEBRA
 --------------------------------------------------------------------------------
-
-||| Coordinate-free 2-key planar block `[[x+s, rS-t], [rS+t, x-s]]` on `(k0, k1)`
-||| over any `(Ord k, ZeroGroup r, Num r, Neg r)`.
-||| (Historically: Wildberger 2x2 Dihedron algebra.)
-public export
-planarBlockOn : (Ord k, ZeroGroup r, Num r, Neg r) => (k, k) -> (x, t, rS, s : r) -> Box (Box r k) k
-planarBlockOn (k0, k1) x t rS s =
-  addAtNestedBox k0 k0 (x + s) $
-  addAtNestedBox k1 k1 (x - s) $
-  addAtNestedBox k0 k1 (rS - t) $
-  singletonNestedBox k1 k0 (rS + t)
-
-||| Coordinate-free 2-key adjugate `tr(M) * I_2 - M` (`M * adjugateOn (k0, k1) M == detOn * I_2`)
-||| over any additive `ZeroGroup r` (including `BoxInt`, `PolyNumber`, and `Box BoxInt (Space n)`).
-||| (Historically: Cayley-Hamilton 2x2 adjugate.)
-public export
-adjugateOn : (Ord k, ZeroGroup r) => (k, k) -> Box (Box r k) k -> Box (Box r k) k
-adjugateOn (k0, k1) m =
-  let tr = traceNested m
-  in subBox (singletonNestedBox k0 k0 tr <+> singletonNestedBox k1 k1 tr) m
 
 ||| Antisymmetric 2x2 spinor unit `J = [[0, -1], [1, 0]]` over `Fin 2`.
 public export
@@ -44,21 +24,6 @@ planarBlock = planarBlockOn (FZ, FS FZ)
 public export
 adjugate : Box (Box BoxInt (Fin 2)) (Fin 2) -> Box (Box BoxInt (Fin 2)) (Fin 2)
 adjugate = adjugateOn (FZ, FS FZ)
-
-||| Coordinate-free coupled 4-key quaternion units `(i, j, k)` over any key pairing `pairK : k1 -> k1 -> k2`
-||| (`i^2 = j^2 = k^2 = -I_4`, `i * j = k`).
-public export
-coupledQuatUnits :
-  Ord k1 =>
-  Ord k2 =>
-  (k1 -> k1 -> k2) ->
-  k1 ->
-  k1 ->
-  (Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2, Box (Box BoxInt k2) k2)
-coupledQuatUnits pairK k0 k1 =
-  let gI = coupledDipoleGen pairK k0 k1 (twoKeyDiag k0 k1)
-      gJ = coupledFluxGen pairK (twoKeyDiag k0 k1) (twoKeySkew k0 k1)
-  in (gI, gJ, halfCommutatorNested gI gJ)
 
 ||| Pure nested-`Box` quaternion `x * I_4 + a * i + b * j + c * k` over any `(pairK, k0, k1)`.
 public export
