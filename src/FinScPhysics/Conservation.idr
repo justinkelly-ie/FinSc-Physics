@@ -77,7 +77,7 @@ ensembleCoherenceShare vs =
 
 ||| Homogenized partition ratio `evalHomogPoly(numPoly) / evalHomogPoly(spec)` at fugacity `q`.
 public export
-homogPolyShare : (RecBox BoxInt) -> Proportion -> (RecBox BoxInt) -> Proportion
+homogPolyShare : PolyNumber -> Proportion -> PolyNumber -> Proportion
 homogPolyShare spec q numPoly =
   let eMax = polyDegree spec
   in safeAffineProp (evalHomogPoly eMax numPoly q.propNum q.propDen)
@@ -86,15 +86,14 @@ homogPolyShare spec q numPoly =
 ||| Exact rational level-occupation share `P(e) = (w_e * num^e * den^(eMax - e)) / Z(num, den)`.
 ||| (Historically: exp-free Gibbs / Boltzmann level probability.)
 public export
-levelWeightShare : (RecBox BoxInt) -> Proportion -> Nat -> Proportion
+levelWeightShare : PolyNumber -> Proportion -> Nat -> Proportion
 levelWeightShare spec q e =
-  let k = scalarKeyRecBox (cast e)
-  in homogPolyShare spec q (singletonRecBox k (lookupRecBox k spec))
+  homogPolyShare spec q (singletonBox e (lookupBox e spec))
 
-||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : (RecBox BoxInt)` at fugacity `q`
+||| Exact rational mean energy `<E>(q)` over polynomial spectrum `spec : PolyNumber` at fugacity `q`
 ||| via algebraic differentiation `x * dZ/dx` (`derivePoly`).
 public export
-meanEnergyProp : (RecBox BoxInt) -> Proportion -> Proportion
+meanEnergyProp : PolyNumber -> Proportion -> Proportion
 meanEnergyProp spec q = homogPolyShare spec q (polyX * derivePoly spec)
 
 --------------------------------------------------------------------------------
@@ -154,11 +153,9 @@ public export
        q0   = MkProportion 0 1
        qInf = MkProportion 1 1
        qFin = MkProportion 1 2
-       pSum = addProportion
-                (FinScPhysics.Conservation.levelWeightShare spec qFin 0)
-                (addProportion
-                   (FinScPhysics.Conservation.levelWeightShare spec qFin 1)
-                   (FinScPhysics.Conservation.levelWeightShare spec qFin 2))
+       pSum = FinScPhysics.Conservation.levelWeightShare spec qFin 0 +
+              FinScPhysics.Conservation.levelWeightShare spec qFin 1 +
+              FinScPhysics.Conservation.levelWeightShare spec qFin 2
    in (FinScPhysics.Conservation.levelWeightShare spec q0 0 == MkProportion 1 1) &&
       (FinScPhysics.Conservation.meanEnergyProp spec q0 == MkProportion 0 1) &&
       (FinScPhysics.Conservation.levelWeightShare spec qInf 2 == MkProportion 3 6) &&

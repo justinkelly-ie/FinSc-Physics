@@ -20,19 +20,19 @@ public export
 canonicalMomentum : (Ord k, MultisetAlgebra c v) => Box (Box c k) k -> (q0, q1 : Box v k) -> Box v k
 canonicalMomentum g q0 q1 = actModuleNestedR g (subBox q1 q0)
 
-||| Evaluates a univariate `(RecBox BoxInt)` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
+||| Evaluates a univariate `PolyNumber` potential `pot` summed coordinate-wise across `q : Box BoxInt k`.
 public export
-polyPotBox : (RecBox BoxInt) -> Box BoxInt k -> BoxInt
+polyPotBox : PolyNumber -> Box BoxInt k -> BoxInt
 polyPotBox pot = totalMassBox . mapPruneBox (evalPolyAt pot)
 
-||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `(RecBox BoxInt)` potential `pot`.
+||| Single-step discrete Lagrangian `L(q_0, q_1) = Q_g(q_1 - q_0) - V(q_0)` for `PolyNumber` potential `pot`.
 public export
-stepLagrangian : Ord k => Box (Box BoxInt k) k -> (RecBox BoxInt) -> (q0, q1 : Box BoxInt k) -> BoxInt
+stepLagrangian : Ord k => Box (Box BoxInt k) k -> PolyNumber -> (q0, q1 : Box BoxInt k) -> BoxInt
 stepLagrangian g pot q0 q1 = metricQuadrance g (subM q1 q0) - polyPotBox pot q0
 
 ||| Discrete action sum `S = sum_{t = 0 .. n-2} L(q_t, q_{t+1})` over a finite trajectory `Box (Box BoxInt k) (Fin n)`.
 public export
-trajectoryAction : {n : Nat} -> Ord k => Box (Box BoxInt k) k -> RecBox BoxInt -> Box (Box BoxInt k) (Fin n) -> BoxInt
+trajectoryAction : {n : Nat} -> Ord k => Box (Box BoxInt k) k -> PolyNumber -> Box (Box BoxInt k) (Fin n) -> BoxInt
 trajectoryAction {n = Z}         _ _   _    = 0
 trajectoryAction {n = S Z}       _ _   _    = 0
 trajectoryAction {n = S (S rem)} g pot traj =
@@ -42,18 +42,18 @@ trajectoryAction {n = S (S rem)} g pot traj =
     weakenFin FZ     = FZ
     weakenFin (FS i) = FS (weakenFin i)
 
-||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `(RecBox BoxInt)` potential `pot`.
+||| Coordinate-wise algebraic gradient `dV/dq` derived from a univariate `PolyNumber` potential `pot`.
 public export
-polyGradBox : (RecBox BoxInt) -> Box BoxInt k -> Box BoxInt k
+polyGradBox : PolyNumber -> Box BoxInt k -> Box BoxInt k
 polyGradBox pot = mapPruneBox (evalPolyAt (derivePoly pot))
 
-||| Discrete stationarity residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + dV/dq(q_t)` for `(RecBox BoxInt)` potential `pot`.
+||| Discrete stationarity residual `g * (q_{t+1} - 2 q_t + q_{t-1}) + dV/dq(q_t)` for `PolyNumber` potential `pot`.
 ||| (Historically: discrete Euler-Lagrange residual.)
 public export
 stationarityResidual :
   Ord k =>
   Box (Box BoxInt k) k ->
-  (RecBox BoxInt) ->
+  PolyNumber ->
   (qPrev, qCurr, qNext : Box BoxInt k) ->
   Box BoxInt k
 stationarityResidual g pot qPrev qCurr qNext =
@@ -79,11 +79,11 @@ public export
 flipPhaseMomentum : ZeroGroup a => (a, a) -> (a, a)
 flipPhaseMomentum (q, p) = (q, negM p)
 
-||| Exact integer kick-drift-kick leapfrog step derived from `(RecBox BoxInt)` potential `pot`:
+||| Exact integer kick-drift-kick leapfrog step derived from `PolyNumber` potential `pot`:
 ||| `p_{1/2} = p - gradV(q)`, `q' = q + p_{1/2}`, `p' = p_{1/2} - gradV(q')`.
 ||| (Historically: symplectic Verlet integrator.)
 public export
-leapfrogStep : Ord k => (RecBox BoxInt) -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+leapfrogStep : Ord k => PolyNumber -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 leapfrogStep pot (q, p) =
   let grad  = polyGradBox pot
       pHalf = subM p (grad q)
@@ -93,7 +93,7 @@ leapfrogStep pot (q, p) =
 
 ||| Iterates `leapfrogStep` for `steps` ticks via `iterateN`.
 public export
-leapfrogSteps : Ord k => Nat -> (RecBox BoxInt) -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
+leapfrogSteps : Ord k => Nat -> PolyNumber -> (Box BoxInt k, Box BoxInt k) -> (Box BoxInt k, Box BoxInt k)
 leapfrogSteps steps pot = iterateN steps (leapfrogStep pot)
 
 ||| Block-structured N-DOF phase-space harmonic transfer `Box` over `(Fin 2, k)` for domain
